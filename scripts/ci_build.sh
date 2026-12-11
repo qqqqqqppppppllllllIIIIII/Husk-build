@@ -51,6 +51,30 @@ fi
 step "on-device pairing (Rust)"
 ./scripts/build_rppairing_ios.sh
 
+# The PS4 layer needs two private trees (Bachata-S4 on branch husk, husk-fex on
+# husk-fex); without previewer access it cannot be built here. Drop it from the
+# app project so the rest of Husk still packages, and PS4Store.available stays
+# false at runtime because the dylib is absent from the bundle.
+if [ ! -f build/ios-arm64/lib/libhuskps4.dylib ]; then
+    step "PS4 layer absent: building Husk without it"
+    python3 - "$HUSK_ROOT/src/app/project.yml" <<'PY'
+import sys
+p = sys.argv[1]
+block = """      # The PS4 layer: Bachata-S4's core (branch husk) on husk-fex's FEXCore, as one dylib exporting husk_console_module_v1.
+      # Built by scripts/build_ps4_ios.sh. Embedded, not linked: it needs iOS 17.4 and is opened by path only there
+      # (PS4Store.moduleURL), by the console host (src/translation-layer-next/husk-console-host.c).
+      - framework: ../../build/ios-arm64/lib/libhuskps4.dylib
+        embed: true
+        codeSign: true
+        link: false
+"""
+s = open(p).read()
+if block not in s:
+    sys.exit("error: libhuskps4 block not found in project.yml")
+open(p, "w").write(s.replace(block, ""))
+PY
+fi
+
 step "app + IPA"
 mkdir -p "$(dirname "$OUT")"
 ./scripts/package_ipa.sh "$OUT"
