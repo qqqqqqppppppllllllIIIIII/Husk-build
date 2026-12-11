@@ -2,10 +2,9 @@ name: Husk
 options:
   bundleIdPrefix: com.husk
   deploymentTarget:
-    # 15.5: what QEMU, ANGLE and rppairing are built for, and the TrollStore
-    # and Dopamine iOS 15 devices (#92). Compat15.swift stands in for the
-    # iOS 16 SwiftUI the screens use.
-    iOS: "15.5"
+    # 16.0: the iOS 26 SDK marks ViewBuilder.buildIf iOS 16+, so 15.5 no longer
+    # compiles (Compat15.swift still covers the iOS 15 UI shims).
+    iOS: "16.0"
   createIntermediateGroups: true
 
 settings:
