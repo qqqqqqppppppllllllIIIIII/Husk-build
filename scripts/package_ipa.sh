@@ -139,6 +139,12 @@ fi
 # success on a bundle that cannot launch.
 for lib in libqemu-aarch64-softmmu.dylib libANGLE-shared.dylib libhuskps4.dylib; do
     if [ ! -f "$APP/Frameworks/$lib" ]; then
+        # The PS4 layer is optional: it is built from private trees, and CI without
+        # them drops it from project.yml (PS4Store.available then reports false).
+        if [ "$lib" = libhuskps4.dylib ]; then
+            echo "  skip     Frameworks/$lib (PS4 layer not built)"
+            continue
+        fi
         echo "  MISSING  Frameworks/$lib" >&2
         rc=1
     else
