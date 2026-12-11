@@ -24,7 +24,7 @@ jobs:
         run: |
           xcodebuild -downloadComponent MetalToolchain
           xcodebuild -version
-          brew install meson ninja pkg-config cmake xcodegen
+          brew install meson ninja pkg-config cmake xcodegen qemu
           export PATH="$HOME/.cargo/bin:$PATH"
           cargo --version
           rustup target add aarch64-apple-ios
