@@ -26,7 +26,7 @@ if [ ! -f "${DOBBY_A}" ]; then
     -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DDOBBY_LIBRARY_TYPE=SHARED \
-    -DPlugin.SymbolResolver=OFF \
+    -DPlugin.SymbolResolver=ON \
     -DDOBBY_BUILD_EXAMPLE=OFF \
     -DDOBBY_BUILD_TEST=OFF
   cmake --build "${OUT}/dobby-build" --target dobby_static -j"$(sysctl -n hw.ncpu)"
@@ -54,7 +54,7 @@ echo "==> link ${DYLIB}"
 clang++ -arch "${ARCH}" -isysroot "${SDK}" -miphoneos-version-min="${MIN_IOS}" \
   -dynamiclib -Wl,-install_name,"${INSTALL_NAME}" -Wl,-dead_strip \
   -o "${OUT}/out/${DYLIB}" "${OBJS[@]}" "${DOBBY_A}" \
-  -framework UIKit -framework Foundation -lobjc -lc++
+  -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -lobjc -lc++
 
 echo "==> 产物信息"
 lipo -info "${OUT}/out/${DYLIB}"
