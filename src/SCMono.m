@@ -49,7 +49,7 @@ static void *SCScanSymtab(const struct mach_header_64 *mh, intptr_t slide, const
         if (lc->cmd == LC_SYMTAB) {
             const struct symtab_command *st = (const struct symtab_command *)lc;
             const struct nlist_64 *syms = (const struct nlist_64 *)(base + st->symoff);
-            const char *strs = (const char *)(base + st->strtab);
+            const char *strs = (const char *)(base + st->stroff);
             for (uint32_t s = 0; s < st->nsyms; s++) {
                 uint32_t strx = syms[s].n_un.n_strx;
                 if (strx == 0 || strx >= st->strsize) continue;
