@@ -20,6 +20,7 @@ if [ ! -f "${DOBBY_A}" ]; then
   echo "==> 编译 Dobby"
   cmake -S "${ROOT}/third_party/dobby" -B "${OUT}/dobby-build" \
     -DCMAKE_SYSTEM_NAME=iOS \
+    -DCMAKE_SYSTEM_PROCESSOR="${ARCH}" \
     -DCMAKE_OSX_ARCHITECTURES="${ARCH}" \
     -DCMAKE_OSX_SYSROOT="${SDK}" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
