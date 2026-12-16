@@ -1,0 +1,22 @@
+[tool.briefcase]
+project_name = "LinkDownloader"
+bundle = "com.videodl"
+version = "2.8.1"
+url = "https://github.com/MoyerZhang-Claude/link-downloader"
+license.file = "LICENSE"
+author = "MoyerZhang-Claude"
+author_email = "1139904997@qq.com"
+summary = "把分享链接粘贴进来，就能下载里面的视频、图片和文件（iOS 最小可用壳）"
+
+[tool.briefcase.app.linkdl]
+formal_name = "链接解析下载器"
+description = "iOS 最小可用壳：粘贴分享链接，解析出清晰度列表并下载。解析内核复用上游 yt-dlp 提取器。"
+sources = ["src/linkdl"]
+test_sources = ["tests"]
+requires = ["yt-dlp==2026.12.12", "toga>=0.5.0"]
+test_requires = ["pytest"]
+
+[tool.briefcase.app.linkdl.iOS]
+min_os_version = "13.0"
+# iOS 沙盒：下载目录用 App 自己的 Documents（可被「文件」App 看到，需 Info.plist 打开文件共享）
+info.plist = {"UIFileSharingEnabled" = true, "LSSupportsOpeningDocumentsInPlace" = true}
