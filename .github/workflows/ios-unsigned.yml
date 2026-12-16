@@ -45,9 +45,12 @@ jobs:
           SCHEME=$(xcodebuild -project "$PROJ" -list -json \
                    | python -c "import json,sys;print(json.load(sys.stdin)['project']['schemes'][0])")
           echo "工程: $PROJ   Scheme: $SCHEME"
+          # 「Process Python libraries」脚本会用 EXPANDED_CODE_SIGN_IDENTITY 给框架签名；
+          # 传空值会报 "The specified item could not be found in the keychain"，这里给 ad-hoc 的 "-"
           xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release \
                      -sdk iphoneos -derivedDataPath build/dd -quiet \
-                     CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+                     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+                     EXPANDED_CODE_SIGN_IDENTITY="-" \
                      build
       - name: 打未签名 ipa（Payload/App.app + zip）
         run: |
