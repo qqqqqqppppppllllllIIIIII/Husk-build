@@ -3,6 +3,7 @@ import SwiftUI
 struct ChatView: View {
     @EnvironmentObject private var store: ChatStore
     @State private var showSettings = false
+    @State private var toastVisible = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -15,8 +16,28 @@ struct ChatView: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 6)
+        .overlay(alignment: .bottom) {
+            if toastVisible {
+                Text("已复制")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Color.black.opacity(0.65)))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                    .padding(.bottom, 96)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+        }
         .sheet(isPresented: $showSettings) {
             SettingsView()
+        }
+    }
+
+    private func showCopyToast() {
+        withAnimation(.easeOut(duration: 0.18)) { toastVisible = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+            withAnimation(.easeIn(duration: 0.2)) { toastVisible = false }
         }
     }
 
@@ -69,8 +90,17 @@ struct ChatView: View {
                     }
 
                     ForEach(store.messages) { message in
-                        Bubble(message: message)
-                            .id(message.id)
+                        Group {
+                            switch message.role {
+                            case .user:
+                                UserBubble(text: message.content)
+                            case .assistant:
+                                AssistantContent(content: message.content) {
+                                    showCopyToast()
+                                }
+                            }
+                        }
+                        .id(message.id)
                     }
 
                     if store.isSending {
@@ -136,16 +166,14 @@ struct ChatView: View {
     }
 }
 
-private struct Bubble: View {
-    let message: ChatMessage
-
-    private var isUser: Bool { message.role == .user }
+private struct UserBubble: View {
+    let text: String
 
     var body: some View {
         HStack {
-            if isUser { Spacer(minLength: 40) }
+            Spacer(minLength: 40)
 
-            Text(message.content)
+            Text(text)
                 .font(.system(size: 16, weight: .regular, design: .rounded))
                 .foregroundStyle(.white)
                 .textSelection(.enabled)
@@ -153,17 +181,13 @@ private struct Bubble: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)
                 .background {
-                    if isUser {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(LinearGradient(
-                                colors: [Color(red: 0.40, green: 0.30, blue: 0.98), Color(red: 0.18, green: 0.46, blue: 0.98)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing))
-                    }
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [Color(red: 0.40, green: 0.30, blue: 0.98), Color(red: 0.18, green: 0.46, blue: 0.98)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing))
                 }
                 .glassSurface(cornerRadius: 18)
-
-            if !isUser { Spacer(minLength: 40) }
         }
     }
 }
@@ -204,7 +228,7 @@ private struct EmptyState: View {
                 .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white)
 
-            Text("在设置里填 Base URL、模型名和 API Key，\n支持任意 OpenAI 兼容的 /chat/completions 服务。")
+            Text("让它把你要做的事转译成命令，\nshell 会以终端卡片展示（仅展示，不执行）。")
                 .font(.system(size: 13, weight: .regular, design: .rounded))
                 .foregroundStyle(.white.opacity(0.6))
                 .multilineTextAlignment(.center)

@@ -6,7 +6,6 @@ on:
   push:
     paths:
       - "AILauncher/**"
-      - ".github/workflows/ailaucher-ipa.yml"
 
 permissions:
   contents: read
