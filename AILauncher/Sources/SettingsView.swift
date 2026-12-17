@@ -3,6 +3,8 @@ import UIKit
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var agentStore: AgentStore
+    @EnvironmentObject private var session: SessionStore
 
     @AppStorage(AISettings.baseURLKey) private var baseURL: String = AISettings.defaultBaseURL
     @AppStorage(AISettings.modelKey) private var model: String = AISettings.defaultModel
@@ -49,6 +51,54 @@ struct SettingsView: View {
                             field(title: "Base URL", hint: "例如 http://192.168.1.8:1234/v1", text: $baseURL, keyboard: .URL)
                             Divider().overlay(Color.white.opacity(0.12))
                             field(title: "模型名", hint: "例如 qwen2.5-7b-instruct", text: $model, keyboard: .default)
+                        }
+
+                        section(title: "参与 AI（多 AI 协作）") {
+                            VStack(spacing: 8) {
+                                ForEach(agentStore.agents) { agent in
+                                    AgentEditorRow(agent: agentBinding(agent)) {
+                                        agentStore.remove(agent)
+                                        session.bind(agentStore: agentStore)
+                                    }
+                                }
+                            }
+
+                            Button {
+                                agentStore.addAgent()
+                                session.bind(agentStore: agentStore)
+                            } label: {
+                                Label("添加参与 AI", systemImage: "plus.circle")
+                                    .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                                    .foregroundStyle(.white.opacity(0.85))
+                            }
+                            .buttonStyle(.plain)
+
+                            HStack(spacing: 12) {
+                                Stepper(value: $agentStore.maxAgents, in: 1...8) {
+                                    Text("参与上限 \(agentStore.maxAgents)")
+                                        .font(.system(size: 11.5, weight: .regular, design: .rounded))
+                                        .foregroundStyle(.white.opacity(0.7))
+                                }
+                                Stepper(value: $agentStore.maxRounds, in: 1...5) {
+                                    Text("轮次上限 \(agentStore.maxRounds)")
+                                        .font(.system(size: 11.5, weight: .regular, design: .rounded))
+                                        .foregroundStyle(.white.opacity(0.7))
+                                }
+                            }
+                            .tint(.white)
+                            .onChange(of: agentStore.maxAgents) { _, _ in
+                                agentStore.save()
+                                session.bind(agentStore: agentStore)
+                            }
+                            .onChange(of: agentStore.maxRounds) { _, _ in
+                                agentStore.save()
+                                session.bind(agentStore: agentStore)
+                            }
+
+                            Text("角色：planner 主控 / coder 执行 / reviewer 审查 / explainer 讲解；每个 AI 可各自复用上面的预设或自定义端点。")
+                                .font(.system(size: 11, weight: .regular, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.45))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
 
                         section(title: "鉴权") {
@@ -130,6 +180,18 @@ struct SettingsView: View {
         providerID = preset.id
         baseURL = preset.baseURL
         model = preset.model
+    }
+
+    private func agentBinding(_ agent: AgentConfig) -> Binding<AgentConfig> {
+        Binding(
+            get: { agentStore.agents.first { $0.id == agent.id } ?? agent },
+            set: { newValue in
+                guard let index = agentStore.agents.firstIndex(where: { $0.id == agent.id }) else { return }
+                agentStore.agents[index] = newValue
+                agentStore.save()
+                session.bind(agentStore: agentStore)
+            }
+        )
     }
 
     @ViewBuilder

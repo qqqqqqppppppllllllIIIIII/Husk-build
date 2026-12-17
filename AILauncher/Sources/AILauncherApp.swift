@@ -2,7 +2,9 @@ import SwiftUI
 
 @main
 struct AILauncherApp: App {
-    @StateObject private var store = ChatStore()
+    @StateObject private var chat = ChatStore()
+    @StateObject private var agentStore = AgentStore()
+    @StateObject private var session = SessionStore()
 
     init() {
         UserDefaults.standard.register(defaults: [
@@ -14,7 +16,9 @@ struct AILauncherApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(store)
+                .environmentObject(chat)
+                .environmentObject(agentStore)
+                .environmentObject(session)
                 .preferredColorScheme(.dark)
         }
     }

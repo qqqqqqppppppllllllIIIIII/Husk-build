@@ -1,268 +1,283 @@
 import SwiftUI
 
 struct ChatView: View {
-    @EnvironmentObject private var store: ChatStore
+    @EnvironmentObject private var session: SessionStore
+    @EnvironmentObject private var agentStore: AgentStore
+
     @State private var showSettings = false
-    @State private var commandRequest: CommandRequest?
+    @State private var draft = ""
+    @State private var commandContext: CommandContext?
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             header
             transcript
-            if let errorText = store.errorText {
-                ErrorBanner(text: errorText) { store.errorText = nil }
-            }
-            composer
+            bottomBar
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 6)
+        .onAppear { session.bind(agentStore: agentStore) }
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
+        .sheet(item: $commandContext) { context in
+            CommandSheet(language: context.language, context: context.messages)
+        }
+        .alert("并发提示", isPresented: concurrencyBinding) {
+            Button("取消", role: .cancel) { session.concurrencyCount = nil }
+            Button("继续并发") {
+                session.concurrencyCount = nil
+                Task { await session.startRoundtable() }
+            }
+        } message: {
+            Text("这次会并发 \(session.concurrencyCount ?? 0) 个请求。")
+        }
     }
 
+    private var concurrencyBinding: Binding<Bool> {
+        Binding(
+            get: { session.concurrencyCount != nil },
+            set: { newValue in
+                if !newValue { session.concurrencyCount = nil }
+            }
+        )
+    }
+
+    // MARK: - 头部
+
     private var header: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text("AILauncher")
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .font(.system(size: 21, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
-                Text(AISettings.model)
-                    .font(.system(size: 12, weight: .regular, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
+
+                HStack(spacing: 6) {
+                    if let mode = session.mode {
+                        Text(mode.title)
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color.white.opacity(0.12)))
+                    }
+                    Text(session.totalUsage.shortText)
+                        .font(.system(size: 10, weight: .regular, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.45))
+                }
             }
 
             Spacer(minLength: 0)
 
-            if !store.messages.isEmpty {
+            if session.stage != .mode {
                 Button {
-                    store.clear()
+                    session.reset()
                 } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 15, weight: .medium))
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.white.opacity(0.85))
-                        .frame(width: 40, height: 40)
+                        .frame(width: 38, height: 38)
                 }
-                .glassSurface(cornerRadius: 14)
+                .glassSurface(cornerRadius: 13)
             }
 
             Button {
                 showSettings = true
             } label: {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.white.opacity(0.9))
-                    .frame(width: 40, height: 40)
+                    .frame(width: 38, height: 38)
             }
-            .glassSurface(cornerRadius: 14)
+            .glassSurface(cornerRadius: 13)
         }
         .padding(.top, 6)
     }
 
+    // MARK: - 引导流程
+
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 10) {
-                    if store.messages.isEmpty {
-                        EmptyState()
-                            .padding(.top, 60)
+                VStack(spacing: 10) {
+                    ModeStepCard()
+
+                    if session.stage >= .agents {
+                        AgentPickerCard()
                     }
 
-                    ForEach(store.messages) { message in
-                        Group {
-                            switch message.role {
-                            case .user:
-                                UserBubble(text: message.content)
-                            case .assistant:
-                                AssistantContent(content: message.content) { language in
-                                    commandRequest = CommandRequest(language: language, context: store.messages)
-                                }
-                            }
+                    if session.plan != nil && session.stage >= .planReview {
+                        PlanReviewCard()
+                    }
+
+                    ForEach(session.entries) { entry in
+                        EntryRow(entry: entry) { body in
+                            commandContext = CommandContext(
+                                language: nil,
+                                messages: [ChatMessage(role: .assistant, content: body)]
+                            )
                         }
-                        .id(message.id)
+                        .id(entry.id)
                     }
 
-                    if store.isSending {
-                        TypingBubble()
-                            .id("typing")
+                    if session.decision != nil {
+                        DecisionCard()
+                    }
+
+                    if session.isRunning {
+                        RunningCard()
                     }
 
                     Color.clear
                         .frame(height: 1)
                         .id("bottom")
                 }
-                .padding(.vertical, 8)
+                .padding(.vertical, 6)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: store.messages.count) { _, _ in
+            .onChange(of: session.entries.count) { _, _ in
                 withAnimation(.easeOut(duration: 0.25)) {
                     proxy.scrollTo("bottom", anchor: .bottom)
                 }
             }
-            .onChange(of: store.isSending) { _, _ in
-                withAnimation(.easeOut(duration: 0.25)) {
-                    proxy.scrollTo("bottom", anchor: .bottom)
-                }
-            }
-        }
-        .sheet(item: $commandRequest) { request in
-            CommandSheet(language: request.language, context: request.context)
         }
     }
 
-    private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField("说点什么…", text: $store.input, axis: .vertical)
-                .textFieldStyle(.plain)
-                .lineLimit(1...5)
-                .font(.system(size: 16, weight: .regular, design: .rounded))
-                .foregroundStyle(.white)
-                .tint(.white)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .submitLabel(.send)
+    // MARK: - 底部操作区（按步骤推进，不复用聊天输入框）
 
-            Button {
-                Task { await store.send() }
-            } label: {
-                Image(systemName: store.isSending ? "hourglass" : "arrow.up")
-                    .font(.system(size: 17, weight: .semibold))
+    @ViewBuilder
+    private var bottomBar: some View {
+        switch session.stage {
+        case .mode:
+            hint("先选一个协作模式")
+        case .agents:
+            primaryButton("继续，去说任务", enabled: !session.participants.isEmpty) {
+                session.confirmAgents()
+            }
+        case .task:
+            inputBar
+        case .planReview:
+            HStack(spacing: 8) {
+                secondaryButton("重新拆解") {
+                    Task { await session.replan() }
+                }
+                primaryButton("确认并开始", enabled: true) {
+                    Task { await session.confirmPlanAndRun() }
+                }
+            }
+        case .running:
+            hint(session.statusText.isEmpty ? "执行中…" : session.statusText)
+        case .decision:
+            hint("请在上面的汇总卡里拍板")
+        case .done:
+            primaryButton("重新开始", enabled: true) {
+                session.reset()
+            }
+        }
+    }
+
+    private var inputBar: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let question = session.question {
+                Text(question)
+                    .font(.system(size: 11.5, weight: .regular, design: .rounded))
+                    .foregroundStyle(Color(red: 1.0, green: 0.78, blue: 0.45).opacity(0.9))
+                    .padding(.horizontal, 6)
+            }
+
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField(session.question == nil ? "用一句话说你想做什么…" : "补充缺的信息…",
+                          text: $draft, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .lineLimit(1...4)
+                    .font(.system(size: 15, weight: .regular, design: .rounded))
                     .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(
-                        Circle().fill(
-                            store.canSend
-                            ? AnyShapeStyle(LinearGradient(
-                                colors: [Color(red: 0.42, green: 0.32, blue: 1.0), Color(red: 0.20, green: 0.52, blue: 1.0)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing))
-                            : AnyShapeStyle(Color.white.opacity(0.12))
+                    .tint(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .submitLabel(.send)
+
+                Button {
+                    let text = draft
+                    draft = ""
+                    Task {
+                        if session.question != nil {
+                            await session.addClarification(text)
+                        } else {
+                            await session.submitTask(text)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 42, height: 42)
+                        .background(
+                            Circle().fill(
+                                draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || session.isRunning
+                                ? AnyShapeStyle(Color.white.opacity(0.12))
+                                : AnyShapeStyle(LinearGradient(
+                                    colors: [Color(red: 0.42, green: 0.32, blue: 1.0), Color(red: 0.20, green: 0.52, blue: 1.0)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing))
+                            )
                         )
-                    )
+                }
+                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || session.isRunning)
             }
-            .disabled(!store.canSend)
-            .animation(.easeOut(duration: 0.15), value: store.canSend)
+            .padding(5)
+            .glassSurface(cornerRadius: 22)
         }
-        .padding(6)
-        .glassSurface(cornerRadius: 24)
     }
-}
 
-private struct UserBubble: View {
-    let text: String
-
-    var body: some View {
+    private func hint(_ text: String) -> some View {
         HStack {
-            Spacer(minLength: 40)
-
             Text(text)
-                .font(.system(size: 16, weight: .regular, design: .rounded))
-                .foregroundStyle(.white)
-                .textSelection(.enabled)
-                .multilineTextAlignment(.leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(LinearGradient(
-                            colors: [Color(red: 0.40, green: 0.30, blue: 0.98), Color(red: 0.18, green: 0.46, blue: 0.98)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing))
-                }
-                .glassSurface(cornerRadius: 18)
-        }
-    }
-}
-
-private struct TypingBubble: View {
-    @State private var phase = 0
-    private let timer = Timer.publish(every: 0.45, on: .main, in: .common).autoconnect()
-
-    var body: some View {
-        HStack {
-            HStack(spacing: 5) {
-                ForEach(0..<3) { index in
-                    Circle()
-                        .fill(Color.white.opacity(phase == index ? 0.95 : 0.35))
-                        .frame(width: 7, height: 7)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .glassSurface(cornerRadius: 18)
-
-            Spacer(minLength: 40)
-        }
-        .onReceive(timer) { _ in
-            phase = (phase + 1) % 3
-        }
-    }
-}
-
-private struct EmptyState: View {
-    var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 34, weight: .light))
-                .foregroundStyle(.white.opacity(0.85))
-
-            Text("连接你的本地 LLM")
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-
-            Text("让它把你要做的事转译成命令，\nshell 会以终端卡片展示（仅展示，不执行）。")
-                .font(.system(size: 13, weight: .regular, design: .rounded))
+                .font(.system(size: 12, weight: .regular, design: .rounded))
                 .foregroundStyle(.white.opacity(0.6))
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
-        .padding(.horizontal, 18)
-        .glassSurface(cornerRadius: 26)
-    }
-}
-
-private struct ErrorBanner: View {
-    let text: String
-    let dismiss: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(red: 1.0, green: 0.72, blue: 0.35))
-                .padding(.top, 2)
-
-            Text(text)
-                .font(.system(size: 13, weight: .regular, design: .rounded))
-                .foregroundStyle(.white.opacity(0.92))
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-
             Spacer(minLength: 0)
-
-            Button(action: dismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.7))
-            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(red: 0.55, green: 0.16, blue: 0.16).opacity(0.55))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-        )
+        .glassSurface(cornerRadius: 16)
+    }
+
+    private func primaryButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(enabled
+                              ? AnyShapeStyle(LinearGradient(
+                                  colors: [Color(red: 0.42, green: 0.32, blue: 1.0), Color(red: 0.20, green: 0.52, blue: 1.0)],
+                                  startPoint: .topLeading,
+                                  endPoint: .bottomTrailing))
+                              : AnyShapeStyle(Color.white.opacity(0.10)))
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+
+    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+        }
+        .buttonStyle(.plain)
+        .glassSurface(cornerRadius: 16)
     }
 }
 
-private struct CommandRequest: Identifiable {
+struct CommandContext: Identifiable {
     let id = UUID()
     let language: String?
-    let context: [ChatMessage]
+    let messages: [ChatMessage]
 }
