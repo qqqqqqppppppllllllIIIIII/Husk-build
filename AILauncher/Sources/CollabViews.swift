@@ -295,10 +295,26 @@ struct PlanReviewCard: View {
 
 struct EntryRow: View {
     @EnvironmentObject private var session: SessionStore
+    @Environment(\.renderTier) private var tier
     let entry: TranscriptEntry
     let onOpenCommand: (String) -> Void
 
+    @State private var visibleLength = 0
+    private let chunkSize = 600
+
     private var isExpanded: Bool { session.expanded.contains(entry.id) }
+
+    private var isRichText: Bool { entry.kind == .answer || entry.kind == .summary }
+
+    /// 长回复分段渐进渲染，避免一次性铺完整段 markdown。
+    private var needsProgressive: Bool {
+        isRichText && entry.body.count > 1200
+    }
+
+    private var currentLength: Int {
+        let target = visibleLength == 0 ? chunkSize : visibleLength
+        return min(max(target, chunkSize), entry.body.count)
+    }
 
     private var isSummary: Bool { entry.kind == .summary }
 
@@ -324,6 +340,18 @@ struct EntryRow: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(borderColor, lineWidth: 1)
         )
+        .task(id: isExpanded) {
+            guard isExpanded, tier.richLayers, needsProgressive else {
+                visibleLength = 0
+                return
+            }
+            visibleLength = chunkSize
+            while visibleLength < entry.body.count {
+                try? await Task.sleep(nanoseconds: 60_000_000)
+                if Task.isCancelled { return }
+                visibleLength = min(entry.body.count, visibleLength + chunkSize)
+            }
+        }
     }
 
     private var background: Color {
@@ -401,9 +429,21 @@ struct EntryRow: View {
 
     @ViewBuilder
     private var entryBody: some View {
-        if entry.kind == .answer || entry.kind == .summary {
-            AssistantContent(content: entry.body) { _ in
-                onOpenCommand(entry.body)
+        if isRichText {
+            if !tier.richLayers {
+                // 后台：纯文本排版，不建玻璃层、不跑动画
+                Text(entry.body)
+                    .font(.system(size: 13, weight: .regular, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if needsProgressive {
+                AssistantContent(content: String(entry.body.prefix(currentLength))) { _ in
+                    onOpenCommand(entry.body)
+                }
+            } else {
+                AssistantContent(content: entry.body) { _ in
+                    onOpenCommand(entry.body)
+                }
             }
         } else {
             Text(entry.body)
@@ -417,10 +457,17 @@ struct EntryRow: View {
 
 struct RunningCard: View {
     @EnvironmentObject private var session: SessionStore
+    @Environment(\.renderTier) private var tier
 
     var body: some View {
         HStack(spacing: 10) {
-            ProgressView().tint(.white)
+            if tier.animations {
+                ProgressView().tint(.white)
+            } else {
+                Image(systemName: "hourglass")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.7))
+            }
             Text(session.statusText.isEmpty ? "执行中…" : session.statusText)
                 .font(.system(size: 12, weight: .regular, design: .rounded))
                 .foregroundStyle(.white.opacity(0.8))

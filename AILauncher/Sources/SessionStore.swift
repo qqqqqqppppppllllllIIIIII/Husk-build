@@ -15,7 +15,7 @@ final class SessionStore: ObservableObject {
         static func < (lhs: Stage, rhs: Stage) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    @Published var stage: Stage = .mode
+    @Published var stage: Stage = .mode { didSet { persist() } }
     @Published var mode: CollabMode?
     @Published var selectedIDs: Set<UUID> = []
     @Published var task: String = ""
@@ -45,6 +45,7 @@ final class SessionStore: ObservableObject {
         if selectedIDs.isEmpty {
             selectedIDs = Set(agents.prefix(maxAgents).map { $0.id })
         }
+        restoreIfNeeded()
     }
 
     var participants: [AgentConfig] {
@@ -66,6 +67,7 @@ final class SessionStore: ObservableObject {
         } else if selectedIDs.count < maxAgents {
             selectedIDs.insert(agent.id)
         }
+        persist()
     }
 
     func confirmAgents() {
@@ -392,6 +394,63 @@ final class SessionStore: ObservableObject {
             ?? participants.first { $0.id != executor.id }
     }
 
+    // MARK: - 落盘与恢复
+
+    private var didRestore = false
+    private var suppressPersist = false
+
+    func persist() {
+        guard !suppressPersist else { return }
+        let snapshot = SessionSnapshot(
+            stage: stage.rawValue,
+            mode: mode?.rawValue,
+            selectedIDs: Array(selectedIDs),
+            task: task,
+            plan: plan,
+            entries: entries,
+            totalUsage: totalUsage,
+            decision: decision,
+            clarifications: clarifications,
+            question: question,
+            savedAt: Date()
+        )
+        SessionFile.writeAsync(snapshot)
+    }
+
+    /// 新会话：清空界面状态并删除本地快照文件。
+    func startNewSession() {
+        suppressPersist = true
+        reset()
+        SessionFile.clear()
+        suppressPersist = false
+    }
+
+    private func restoreIfNeeded() {
+        guard !didRestore else { return }
+        didRestore = true
+        guard let snapshot = SessionFile.read() else { return }
+
+        stage = Stage(rawValue: snapshot.stage) ?? .mode
+        mode = snapshot.mode.flatMap(CollabMode.init(rawValue:))
+        let validIDs = Set(agents.map { $0.id })
+        let restoredIDs = Set(snapshot.selectedIDs).intersection(validIDs)
+        if !restoredIDs.isEmpty { selectedIDs = restoredIDs }
+        task = snapshot.task
+        plan = snapshot.plan
+        entries = snapshot.entries
+        totalUsage = snapshot.totalUsage
+        decision = snapshot.decision
+        clarifications = snapshot.clarifications
+        question = snapshot.question
+        statusText = ""
+        isRunning = false
+
+        // 上次是在执行中被打断：退回可确认的步骤，不自动重跑付费请求
+        if stage == .running {
+            stage = plan == nil ? .task : .planReview
+        }
+    }
+
     // MARK: - 记录
 
     private func record(usage: CallUsage) {
@@ -404,6 +463,7 @@ final class SessionStore: ObservableObject {
             kind: kind, roleLabel: roleLabel, agentName: agentName, model: model,
             title: title, body: body, usage: usage
         ))
+        persist()
     }
 
     func toggleExpanded(_ entry: TranscriptEntry) {

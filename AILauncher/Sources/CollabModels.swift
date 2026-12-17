@@ -1,6 +1,6 @@
 import Foundation
 
-enum CollabMode: String, CaseIterable, Identifiable {
+enum CollabMode: String, CaseIterable, Identifiable, Codable {
     case pipeline
     case roundtable
 
@@ -98,7 +98,7 @@ struct AgentConfig: Identifiable, Codable, Hashable {
     }
 }
 
-struct PlanStep: Identifiable, Hashable {
+struct PlanStep: Identifiable, Hashable, Codable {
     var id: Int
     var role: AgentRole
     var goal: String
@@ -108,7 +108,7 @@ struct PlanStep: Identifiable, Hashable {
     var review: StepReview?
 }
 
-struct StepReview: Hashable {
+struct StepReview: Hashable, Codable {
     var verdict: String
     var issues: [String]
     var suggestions: [String]
@@ -116,23 +116,23 @@ struct StepReview: Hashable {
     var passed: Bool { verdict.lowercased() == "pass" }
 }
 
-struct Plan: Hashable {
+struct Plan: Hashable, Codable {
     var subtasks: [PlanStep]
 }
 
-struct Disagreement: Identifiable, Hashable {
+struct Disagreement: Identifiable, Hashable, Codable {
     var id: UUID = UUID()
     var point: String
     var options: [String]
 }
 
 /// 圆桌主控汇总：分歧点 + 建议选项（主控不自行裁决）。
-struct DecisionBundle: Hashable {
+struct DecisionBundle: Hashable, Codable {
     var disagreements: [Disagreement]
     var recommendation: String
 }
 
-enum TranscriptKind {
+enum TranscriptKind: String, Codable {
     case task
     case question
     case note
@@ -143,7 +143,7 @@ enum TranscriptKind {
     case error
 }
 
-struct TranscriptEntry: Identifiable {
+struct TranscriptEntry: Identifiable, Codable {
     let id = UUID()
     var kind: TranscriptKind
     var roleLabel: String

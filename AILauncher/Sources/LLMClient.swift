@@ -11,7 +11,7 @@ struct WireMessage: Codable, Hashable {
 }
 
 /// 单次调用（或整场会话）的 token 与花费。
-struct CallUsage: Equatable {
+struct CallUsage: Equatable, Codable {
     var promptTokens: Int = 0
     var completionTokens: Int = 0
     /// nil 表示该模型未收录价目，只记 token

@@ -3,6 +3,7 @@ import SwiftUI
 struct ChatView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var agentStore: AgentStore
+    @Environment(\.renderTier) private var tier
 
     @State private var showSettings = false
     @State private var draft = ""
@@ -71,13 +72,14 @@ struct ChatView: View {
 
             if session.stage != .mode {
                 Button {
-                    session.reset()
+                    session.startNewSession()
                 } label: {
-                    Image(systemName: "arrow.counterclockwise")
+                    Image(systemName: "plus.bubble")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.white.opacity(0.85))
                         .frame(width: 38, height: 38)
                 }
+                .accessibilityLabel("新会话")
                 .glassSurface(cornerRadius: 13)
             }
 
@@ -136,7 +138,11 @@ struct ChatView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: session.entries.count) { _, _ in
-                withAnimation(.easeOut(duration: 0.25)) {
+                if tier.animations {
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        proxy.scrollTo("bottom", anchor: .bottom)
+                    }
+                } else {
                     proxy.scrollTo("bottom", anchor: .bottom)
                 }
             }
@@ -170,8 +176,8 @@ struct ChatView: View {
         case .decision:
             hint("请在上面的汇总卡里拍板")
         case .done:
-            primaryButton("重新开始", enabled: true) {
-                session.reset()
+            primaryButton("新会话", enabled: true) {
+                session.startNewSession()
             }
         }
     }
