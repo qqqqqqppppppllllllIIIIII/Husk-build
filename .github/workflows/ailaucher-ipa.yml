@@ -1,0 +1,84 @@
+name: AILauncher unsigned IPA
+
+# 构建 AILauncher（独立 SwiftUI 工程，与 Husk 无关）：无签名 ipa，供侧载工具自行重签。
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "AILauncher/**"
+      - ".github/workflows/ailaucher-ipa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          xcodebuild -version
+          sw_vers
+          brew install xcodegen
+          xcodegen --version
+
+      - name: App icon
+        working-directory: AILauncher
+        run: |
+          swift scripts/makeicon.swift
+          ls -l Resources/Assets.xcassets/AppIcon.appiconset/
+
+      - name: Generate Xcode project
+        working-directory: AILauncher
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        working-directory: AILauncher
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project AILauncher.xcodeproj \
+            -scheme AILauncher \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/AILauncher.app"
+          test -d "$APP"
+          OUT="$RUNNER_TEMP/AILauncher-ipa"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/Payload"
+          ditto "$APP" "$OUT/Payload/AILauncher.app"
+          cd "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent Payload AILauncher-unsigned.ipa
+          ls -l AILauncher-unsigned.ipa
+          unzip -l AILauncher-unsigned.ipa | grep -E "Payload/AILauncher.app/(AILauncher|Info.plist)$"
+          shasum -a 256 AILauncher-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AILauncher-unsigned-ipa
+          path: ${{ runner.temp }}/AILauncher-ipa/AILauncher-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ailauncher-build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
