@@ -133,10 +133,49 @@ struct CodeCard: View {
     }
 }
 
-/// AI 回复正文：文本段落走玻璃气泡，代码块按语言分流成终端卡片或普通代码卡片。
+/// 命令入口小条：消息里只留这一行，完整命令点开后在 sheet 里临时渲染。
+struct CommandChip: View {
+    let language: String?
+    let action: () -> Void
+
+    private var label: String {
+        (language?.isEmpty == false ? language! : "shell").lowercased()
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "terminal")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(TerminalPalette.promptGreen)
+
+                Text("\(label) 命令 · 点开查看")
+                    .font(TerminalFont.mono(12))
+                    .foregroundStyle(.white.opacity(0.92))
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.4))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(TerminalPalette.terminalBackground)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(TerminalPalette.hairline, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// AI 回复正文：文本段落走玻璃气泡，代码块按语言分流成命令入口或普通代码卡片。
 struct AssistantContent: View {
     let content: String
-    let onCopied: () -> Void
+    let onOpenCommand: (String?) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -164,7 +203,9 @@ struct AssistantContent: View {
             }
         case .code(let language, let body):
             if MarkdownLite.isTerminal(language) {
-                TerminalCard(language: language, command: body, onCopy: onCopied)
+                CommandChip(language: language) {
+                    onOpenCommand(language)
+                }
             } else {
                 CodeCard(language: language, code: body)
             }

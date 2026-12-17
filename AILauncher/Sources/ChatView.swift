@@ -3,7 +3,7 @@ import SwiftUI
 struct ChatView: View {
     @EnvironmentObject private var store: ChatStore
     @State private var showSettings = false
-    @State private var toastVisible = false
+    @State private var commandRequest: CommandRequest?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -16,28 +16,8 @@ struct ChatView: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 6)
-        .overlay(alignment: .bottom) {
-            if toastVisible {
-                Text("已复制")
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(Capsule().fill(Color.black.opacity(0.65)))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-                    .padding(.bottom, 96)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-        }
         .sheet(isPresented: $showSettings) {
             SettingsView()
-        }
-    }
-
-    private func showCopyToast() {
-        withAnimation(.easeOut(duration: 0.18)) { toastVisible = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
-            withAnimation(.easeIn(duration: 0.2)) { toastVisible = false }
         }
     }
 
@@ -95,8 +75,8 @@ struct ChatView: View {
                             case .user:
                                 UserBubble(text: message.content)
                             case .assistant:
-                                AssistantContent(content: message.content) {
-                                    showCopyToast()
+                                AssistantContent(content: message.content) { language in
+                                    commandRequest = CommandRequest(language: language, context: store.messages)
                                 }
                             }
                         }
@@ -125,6 +105,9 @@ struct ChatView: View {
                     proxy.scrollTo("bottom", anchor: .bottom)
                 }
             }
+        }
+        .sheet(item: $commandRequest) { request in
+            CommandSheet(language: request.language, context: request.context)
         }
     }
 
@@ -276,4 +259,10 @@ private struct ErrorBanner: View {
                 .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
         )
     }
+}
+
+private struct CommandRequest: Identifiable {
+    let id = UUID()
+    let language: String?
+    let context: [ChatMessage]
 }

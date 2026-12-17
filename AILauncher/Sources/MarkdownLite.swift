@@ -20,6 +20,16 @@ enum MarkdownLite {
         return terminalLanguages.contains(language.lowercased())
     }
 
+    /// 取回复里第一条 shell 围栏块的内容（临时渲染时用来兜底模型直接给了围栏的情况）。
+    static func firstTerminalBlock(in raw: String) -> String? {
+        for block in parse(raw) {
+            if case .code(let language, let body) = block.kind, isTerminal(language) {
+                return body.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+        return nil
+    }
+
     static func parse(_ raw: String) -> [MarkdownBlock] {
         var blocks: [MarkdownBlock] = []
         var textLines: [String] = []

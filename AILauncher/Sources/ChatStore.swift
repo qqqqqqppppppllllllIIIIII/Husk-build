@@ -4,6 +4,7 @@ enum AISettings {
     static let baseURLKey = "ai.baseURL"
     static let modelKey = "ai.model"
     static let apiKeyKey = "ai.apiKey"
+    static let providerKey = "ai.provider"
 
     static let defaultBaseURL = "http://127.0.0.1:1234/v1"
     static let defaultModel = "local-model"
@@ -104,7 +105,7 @@ final class ChatStore: ObservableObject {
         defer { isSending = false }
 
         do {
-            let reply = try await requestCompletion()
+            let reply = try await completion(messages.map { WireMessage(role: $0.role.rawValue, content: $0.content) })
             messages.append(ChatMessage(role: .assistant, content: reply))
         } catch {
             errorText = error.localizedDescription
@@ -127,7 +128,23 @@ final class ChatStore: ObservableObject {
         return url
     }
 
-    private func requestCompletion() async throws -> String {
+    /// 临时渲染：用同一套配置再问一次模型，拿它生成的命令；只返回文本，不写入历史。
+    func renderCommand(for context: [ChatMessage]) async throws -> String {
+        var wire: [WireMessage] = [WireMessage(role: "system", content: Self.commandSystemPrompt)]
+        wire += context.map { WireMessage(role: $0.role.rawValue, content: $0.content) }
+        let raw = try await completion(wire)
+        if let block = MarkdownLite.firstTerminalBlock(in: raw), !block.isEmpty {
+            return block
+        }
+        return raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static let commandSystemPrompt = """
+    你是 iPhone 上的运维助手。根据对话上下文，给出用户接下来应当执行的那一条 shell 命令。
+    只输出一个 ```bash 围栏代码块，里面是可直接复制执行的命令；不要解释、不要编号、不要多条并列。
+    """
+
+    private func completion(_ wire: [WireMessage]) async throws -> String {
         var request = URLRequest(url: try endpoint())
         request.httpMethod = "POST"
         request.timeoutInterval = 120
@@ -138,11 +155,7 @@ final class ChatStore: ObservableObject {
             request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         }
 
-        let body = RequestBody(
-            model: AISettings.model,
-            messages: messages.map { WireMessage(role: $0.role.rawValue, content: $0.content) },
-            stream: false
-        )
+        let body = RequestBody(model: AISettings.model, messages: wire, stream: false)
         request.httpBody = try JSONEncoder().encode(body)
 
         let (data, response) = try await URLSession.shared.data(for: request)
