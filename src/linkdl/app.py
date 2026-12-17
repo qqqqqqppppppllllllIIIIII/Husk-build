@@ -1,6 +1,7 @@
 """Toga 界面（iOS 最小壳）：粘贴分享文本 → 解析 → 选清晰度 → 下载。"""
 import asyncio
 import os
+import sys
 import traceback
 
 import toga
@@ -19,9 +20,29 @@ def _documents():
         return os.path.join(os.getcwd(), 'downloads')
 
 
+def log(msg):
+    """启动诊断日志：写到 Documents/launch.log（真机上看不到 stdout，闪退后只能靠它定位）。"""
+    text = msg if isinstance(msg, str) else repr(msg)
+    try:
+        with open(os.path.join(_documents(), 'launch.log'), 'a', encoding='utf-8') as f:
+            f.write(text + '\n')
+    except Exception:                                          # noqa: BLE001 - 日志本身不能影响启动
+        pass
+
+
 class LinkDownloader(toga.App):
     def startup(self):
+        log(f'startup 开始 py={sys.version.split()[0]} toga={toga.__version__}')
+        try:
+            self._build_ui()
+            log('startup 完成')
+        except Exception:                                      # noqa: BLE001 - 记录后继续抛给 toga 的崩溃对话框
+            log('startup 失败:\n' + traceback.format_exc())
+            raise
+
+    def _build_ui(self):
         self.main_window = toga.Window(title='链接解析下载器')
+
 
         self.url_input = toga.MultilineTextInput(
             placeholder='粘贴分享链接或整段分享文字（可多条）',
@@ -117,3 +138,15 @@ class LinkDownloader(toga.App):
     def _show_progress(self, pct):
         self.progress.value = pct
         self.status.text = f'下载中… {pct:.0f}%'
+
+
+def main():
+    """Briefcase 入口（`python -m linkdl` 走 __main__.py → 这里）。"""
+    app = LinkDownloader()
+
+    def hook(exc_type, exc, tb):
+        log('未捕获异常:\n' + ''.join(traceback.format_exception(exc_type, exc, tb)))
+
+    sys.excepthook = hook
+    log('main() 返回 App 实例')
+    return app

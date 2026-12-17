@@ -52,16 +52,39 @@ jobs:
                      CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
                      EXPANDED_CODE_SIGN_IDENTITY="-" \
                      build
-      - name: 打未签名 ipa（Payload/App.app + zip）
+      - name: 打未签名 ipa（Info.plist 补键 + 全量 ad-hoc 签名 + Payload zip）
         run: |
           set -euo pipefail
           APP=$(find build/dd/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
           echo "App: $APP"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          PB=/usr/libexec/PlistBuddy
+          # 中文显示名 + 「文件」App 可见 Documents（briefcase 的 info.plist 配置不生效，直接改产物）
+          $PB -c 'Delete :CFBundleDisplayName' "$APP/Info.plist" 2>/dev/null || true
+          $PB -c 'Add :CFBundleDisplayName string 链接解析下载器' "$APP/Info.plist"
+          $PB -c 'Add :UIFileSharingEnabled bool true' "$APP/Info.plist" 2>/dev/null || \
+            $PB -c 'Set :UIFileSharingEnabled true' "$APP/Info.plist"
+          $PB -c 'Add :LSSupportsOpeningDocumentsInPlace bool true' "$APP/Info.plist" 2>/dev/null || \
+            $PB -c 'Set :LSSupportsOpeningDocumentsInPlace true' "$APP/Info.plist"
+          plutil -p "$APP/Info.plist" | grep -E "CFBundleIdentifier|CFBundleDisplayName|UIFileSharing|MinimumOSVersion"
+          # 统一 ad-hoc 签名：主程序原本没签名、框架却已 ad-hoc 签名，自签工具只重签主程序时会因嵌套签名不一致启动闪退
+          xattr -cr "$APP"
+          find "$APP" -type f | while read -r f; do
+            if file "$f" | grep -q "Mach-O"; then codesign -f -s - "$f" >/dev/null 2>&1 || echo "签名失败: $f"; fi
+          done
+          codesign -f -s - "$APP"
+          echo "=== 主程序签名 ==="
+          codesign -dv --verbose=4 "$APP" 2>&1 | grep -E "Identifier|Signature|TeamIdentifier|Sealed Resources" || true
+          # 校验：每个 Mach-O 都必须能通过签名校验
+          find "$APP" -type f | while read -r f; do
+            if file "$f" | grep -q "Mach-O"; then
+              codesign -v "$f" >/dev/null 2>&1 || echo "未通过校验: $f"
+            fi
+          done
           mkdir -p dist/Payload
           cp -R "$APP" dist/Payload/
           cd dist && zip -qry LinkDownloader-2.8.1-unsigned.ipa Payload
           shasum -a 256 LinkDownloader-2.8.1-unsigned.ipa
+          unzip -l LinkDownloader-2.8.1-unsigned.ipa | tail -2
       - uses: actions/upload-artifact@v4
         with:
           name: LinkDownloader-unsigned-ipa
