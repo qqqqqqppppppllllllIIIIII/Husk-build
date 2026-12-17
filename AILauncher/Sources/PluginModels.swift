@@ -83,8 +83,7 @@ enum PluginValidation {
         guard trimmed.utf8.count <= maxBytes else { throw PluginError.tooLarge }
 
         if trimmed.hasPrefix("{") {
-            let manifest = try decodeManifest(trimmed)
-            var manifest = manifest
+            var manifest = try decodeManifest(trimmed)
             manifest.kind = .json
             try validate(manifest, source: trimmed)
             return PluginRecord(manifest: manifest, source: text, enabled: true, importedAt: Date())
