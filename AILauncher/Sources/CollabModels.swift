@@ -144,7 +144,7 @@ enum TranscriptKind: String, Codable {
 }
 
 struct TranscriptEntry: Identifiable, Codable {
-    let id = UUID()
+    var id = UUID()
     var kind: TranscriptKind
     var roleLabel: String
     var agentName: String
