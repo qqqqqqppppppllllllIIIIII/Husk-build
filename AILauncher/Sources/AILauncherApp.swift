@@ -5,6 +5,7 @@ struct AILauncherApp: App {
     @StateObject private var chat = ChatStore()
     @StateObject private var agentStore = AgentStore()
     @StateObject private var session = SessionStore()
+    @StateObject private var pluginStore = PluginStore()
 
     init() {
         UserDefaults.standard.register(defaults: [
@@ -19,6 +20,7 @@ struct AILauncherApp: App {
                 .environmentObject(chat)
                 .environmentObject(agentStore)
                 .environmentObject(session)
+                .environmentObject(pluginStore)
                 .preferredColorScheme(.dark)
         }
     }

@@ -33,10 +33,13 @@ final class SessionStore: ObservableObject {
     private(set) var maxRounds = 2
     private(set) var maxAgents = 3
     private var clarifications: [String] = []
+    private var pluginStore: PluginStore?
+    private var pluginCalls: [PluginCall] = []
 
     // MARK: - 绑定与选择
 
-    func bind(agentStore: AgentStore) {
+    func bind(agentStore: AgentStore, pluginStore: PluginStore? = nil) {
+        if let pluginStore { self.pluginStore = pluginStore }
         agents = agentStore.enabledAgents
         maxRounds = agentStore.maxRounds
         maxAgents = agentStore.maxAgents
@@ -89,6 +92,7 @@ final class SessionStore: ObservableObject {
         question = nil
         isRunning = false
         concurrencyCount = nil
+        pluginCalls = []
     }
 
     // MARK: - 引导：提交任务
@@ -137,7 +141,10 @@ final class SessionStore: ObservableObject {
         append(kind: .note, roleLabel: controller.role.short, agentName: controller.displayName,
                model: controller.model, title: "拆解任务", body: "把任务拆成带编号的子任务…", usage: nil)
 
-        var messages: [WireMessage] = [WireMessage("system", Self.decomposePrompt)]
+        let catalog = pluginStore?.catalogText ?? "（当前没有启用的插件）"
+        var messages: [WireMessage] = [
+            WireMessage("system", Self.decomposePrompt + "\n可用插件：\n" + catalog)
+        ]
         messages.append(WireMessage("user", "任务：\(task)"))
         for note in clarifications {
             messages.append(WireMessage("user", "补充信息：\(note)"))
@@ -148,6 +155,13 @@ final class SessionStore: ObservableObject {
             record(usage: result.usage)
             if let plan = Self.parsePlan(result.text) {
                 self.plan = plan
+                pluginCalls = Self.parsePluginCalls(result.text)
+                if !pluginCalls.isEmpty {
+                    append(kind: .note, roleLabel: "plugin", agentName: "", model: "",
+                           title: "主控计划调用插件（\(pluginCalls.count) 个）",
+                           body: pluginCalls.map { "\($0.plugin)：\($0.input)" }.joined(separator: "\n"),
+                           usage: nil)
+                }
                 append(kind: .summary, roleLabel: controller.role.short, agentName: controller.displayName,
                        model: controller.model, title: "子任务清单（\(plan.subtasks.count) 步）",
                        body: Self.planText(plan), usage: result.usage)
@@ -171,6 +185,8 @@ final class SessionStore: ObservableObject {
         guard var plan else { return }
         isRunning = true
         stage = .running
+
+        await runPluginCalls()
 
         for index in plan.subtasks.indices {
             var step = plan.subtasks[index]
@@ -383,6 +399,49 @@ final class SessionStore: ObservableObject {
         stage = .done
     }
 
+    // MARK: - 插件调用
+
+    private func runPluginCalls() async {
+        guard !pluginCalls.isEmpty, let pluginStore else { return }
+        for call in pluginCalls {
+            statusText = "调用插件 \(call.plugin)…"
+            guard let result = await pluginStore.run(pluginID: call.plugin, input: call.input) else {
+                append(kind: .error, roleLabel: "plugin", agentName: call.plugin, model: "plugin",
+                       title: "插件调用失败：找不到 \(call.plugin)",
+                       body: "请到插件页确认这个插件的 id 与启用状态。", usage: nil)
+                continue
+            }
+            if let error = result.error {
+                var body = error
+                if !result.logs.isEmpty { body += "\n\n日志：\n" + result.logs.joined(separator: "\n") }
+                append(kind: .error, roleLabel: "plugin", agentName: result.pluginName, model: "plugin",
+                       title: "插件调用失败：\(call.plugin)", body: body, usage: nil)
+                continue
+            }
+            var body = result.text
+            if !result.commands.isEmpty {
+                let fenced = result.commands.map { "```bash\n\($0)\n```" }.joined(separator: "\n\n")
+                if !body.contains("```bash") { body += "\n\n" + fenced }
+            }
+            if !result.logs.isEmpty {
+                body += "\n\n日志：\n" + result.logs.joined(separator: "\n")
+            }
+            append(kind: .answer, roleLabel: "plugin", agentName: result.pluginName, model: "plugin",
+                   title: "插件输出：\(call.plugin)", body: body, usage: nil)
+        }
+    }
+
+    static func parsePluginCalls(_ raw: String) -> [PluginCall] {
+        guard let object = jsonObject(in: raw),
+              let items = object["plugin_calls"] as? [[String: Any]] else { return [] }
+        return items.compactMap { item in
+            let id = (item["plugin"] as? String) ?? (item["id"] as? String) ?? ""
+            let input = (item["input"] as? String) ?? (item["task"] as? String) ?? ""
+            guard !id.isEmpty else { return nil }
+            return PluginCall(plugin: id, input: input)
+        }
+    }
+
     // MARK: - 角色路由
 
     private func agent(for role: AgentRole) -> AgentConfig? {
@@ -481,6 +540,9 @@ final class SessionStore: ObservableObject {
     严格只输出一个 JSON 对象，不要 markdown 围栏、不要解释：
     {"subtasks":[{"id":1,"role":"coder","goal":"要做什么","input":"上游需要提供什么","output":"产出格式"}]}
     role 只能是 planner/coder/reviewer/explainer。信息不足时不要猜，output 里写清楚需要用户补充什么。
+    如果任务适合交给下面已启用的插件，在同一 JSON 里加字段：
+    "plugin_calls":[{"plugin":"插件id","input":"给插件的自然语言输入"}]
+    没有合适的插件就不要这个字段。
     """
 
     static let executionMessagesPrefix = """

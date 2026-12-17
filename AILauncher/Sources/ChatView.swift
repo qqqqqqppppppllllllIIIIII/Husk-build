@@ -3,11 +3,13 @@ import SwiftUI
 struct ChatView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var agentStore: AgentStore
+    @EnvironmentObject private var pluginStore: PluginStore
     @Environment(\.renderTier) private var tier
 
     @State private var showSettings = false
     @State private var draft = ""
     @State private var commandContext: CommandContext?
+    @State private var showPlugins = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -17,9 +19,12 @@ struct ChatView: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 6)
-        .onAppear { session.bind(agentStore: agentStore) }
+        .onAppear { session.bind(agentStore: agentStore, pluginStore: pluginStore) }
         .sheet(isPresented: $showSettings) {
             SettingsView()
+        }
+        .sheet(isPresented: $showPlugins) {
+            PluginsView()
         }
         .sheet(item: $commandContext) { context in
             CommandSheet(language: context.language, context: context.messages)
@@ -82,6 +87,17 @@ struct ChatView: View {
                 .accessibilityLabel("新会话")
                 .glassSurface(cornerRadius: 13)
             }
+
+            Button {
+                showPlugins = true
+            } label: {
+                Image(systemName: "puzzlepiece.extension")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 38, height: 38)
+            }
+            .accessibilityLabel("插件")
+            .glassSurface(cornerRadius: 13)
 
             Button {
                 showSettings = true
