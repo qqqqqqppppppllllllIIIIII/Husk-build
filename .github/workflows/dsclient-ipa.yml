@@ -1,0 +1,83 @@
+name: DSClient unsigned IPA
+
+# 构建 DSClient（独立 SwiftUI 工程，iOS 18 / iPhone+iPad）：无签名 ipa，供侧载工具自行重签。
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "DSClient/**"
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          xcodebuild -version
+          sw_vers
+          brew install xcodegen
+          xcodegen --version
+
+      - name: App icon
+        working-directory: DSClient
+        run: |
+          swift scripts/makeicon.swift
+          ls -l Resources/Assets.xcassets/AppIcon.appiconset/
+
+      - name: Generate Xcode project
+        working-directory: DSClient
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        working-directory: DSClient
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project DSClient.xcodeproj \
+            -scheme DSClient \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/DSClient.app"
+          test -d "$APP"
+          OUT="$RUNNER_TEMP/DSClient-ipa"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/Payload"
+          ditto "$APP" "$OUT/Payload/DSClient.app"
+          cd "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent Payload DSClient-unsigned.ipa
+          ls -l DSClient-unsigned.ipa
+          unzip -l DSClient-unsigned.ipa | grep -E "Payload/DSClient.app/(DSClient|Info.plist|v86/TinyCore-11.0.iso)$"
+          shasum -a 256 DSClient-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSClient-unsigned-ipa
+          path: ${{ runner.temp }}/DSClient-ipa/DSClient-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsclient-build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore

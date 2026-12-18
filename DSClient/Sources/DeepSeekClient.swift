@@ -1,0 +1,183 @@
+import Foundation
+
+struct WireMessage: Codable, Hashable {
+    let role: String
+    let content: String
+
+    init(_ role: String, _ content: String) {
+        self.role = role
+        self.content = content
+    }
+}
+
+enum DeepSeekError: LocalizedError {
+    case badBaseURL(String)
+    case emptyReply
+    case http(status: Int, body: String)
+
+    var errorDescription: String? {
+        switch self {
+        case .badBaseURL(let raw):
+            return "Base URL 无效：\(raw.isEmpty ? "(空)" : raw)"
+        case .emptyReply:
+            return "服务端返回了空内容"
+        case .http(let status, let body):
+            let snippet = body.trimmingCharacters(in: .whitespacesAndNewlines)
+            let clipped = snippet.count > 400 ? String(snippet.prefix(400)) + "…" : snippet
+            return "HTTP \(status)：\(clipped.isEmpty ? "无响应体" : clipped)"
+        }
+    }
+}
+
+/// 流式事件：reasoning（深度思考）与 content（正式回复）分开推送。
+enum StreamEvent {
+    case reasoning(String)
+    case content(String)
+    case finished
+}
+
+struct DeepSeekReply {
+    var content: String
+    var reasoning: String
+}
+
+enum DeepSeekClient {
+    private struct RequestBody: Encodable {
+        let model: String
+        let messages: [WireMessage]
+        let stream: Bool
+        let temperature: Double
+    }
+
+    private struct Chunk: Decodable {
+        struct Choice: Decodable {
+            struct Delta: Decodable {
+                let content: String?
+                let reasoning_content: String?
+            }
+            let delta: Delta?
+        }
+        let choices: [Choice]?
+    }
+
+    private struct Reply: Decodable {
+        struct Choice: Decodable {
+            struct Message: Decodable {
+                let content: String?
+                let reasoning_content: String?
+            }
+            let message: Message?
+        }
+        let choices: [Choice]?
+    }
+
+    private struct ErrorEnvelope: Decodable {
+        struct Payload: Decodable { let message: String? }
+        let error: Payload?
+    }
+
+    static func endpoint(_ rawBaseURL: String) throws -> URL {
+        let raw = rawBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { throw DeepSeekError.badBaseURL(raw) }
+        var base = raw
+        while base.hasSuffix("/") { base.removeLast() }
+        guard let url = URL(string: base + "/chat/completions") else {
+            throw DeepSeekError.badBaseURL(raw)
+        }
+        return url
+    }
+
+    private static func request(connection: DSConnection, messages: [WireMessage],
+                                stream: Bool, temperature: Double) throws -> URLRequest {
+        let url = try endpoint(connection.baseURL)
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 300
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let key = connection.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !key.isEmpty {
+            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        }
+        request.httpBody = try JSONEncoder().encode(
+            RequestBody(model: connection.model, messages: messages, stream: stream, temperature: temperature)
+        )
+        return request
+    }
+
+    /// 流式补全：逐 token 返回 reasoning_content 与 content。
+    static func stream(
+        connection: DSConnection,
+        messages: [WireMessage],
+        temperature: Double = 0.3
+    ) -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let request = try request(connection: connection, messages: messages,
+                                              stream: true, temperature: temperature)
+                    let (bytes, response) = try await URLSession.shared.bytes(for: request)
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    guard (200..<300).contains(status) else {
+                        var body = ""
+                        for try await line in bytes.lines { body += line + "\n" }
+                        let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: body.data(using: .utf8) ?? Data())
+                        throw DeepSeekError.http(status: status,
+                                                 body: envelope?.error?.message ?? String(body.prefix(400)))
+                    }
+
+                    for try await line in bytes.lines {
+                        let trimmed = line.trimmingCharacters(in: .whitespaces)
+                        guard trimmed.hasPrefix("data:") else { continue }
+                        let payload = trimmed.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                        if payload == "[DONE]" { break }
+                        guard let data = payload.data(using: .utf8),
+                              let chunk = try? JSONDecoder().decode(Chunk.self, from: data),
+                              let delta = chunk.choices?.first?.delta else { continue }
+                        if let rc = delta.reasoning_content, !rc.isEmpty {
+                            continuation.yield(.reasoning(rc))
+                        }
+                        if let c = delta.content, !c.isEmpty {
+                            continuation.yield(.content(c))
+                        }
+                    }
+                    continuation.yield(.finished)
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// 非流式补全：返回 content 与 reasoning_content（用于命令生成等一次性调用）。
+    static func complete(
+        connection: DSConnection,
+        messages: [WireMessage],
+        temperature: Double = 0.3
+    ) async throws -> DeepSeekReply {
+        let request = try request(connection: connection, messages: messages,
+                                  stream: false, temperature: temperature)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data)
+            let text = envelope?.error?.message ?? String(data: data, encoding: .utf8) ?? ""
+            throw DeepSeekError.http(status: status, body: text)
+        }
+
+        let decoded: Reply
+        do {
+            decoded = try JSONDecoder().decode(Reply.self, from: data)
+        } catch {
+            throw DeepSeekError.http(status: status, body: "响应解析失败")
+        }
+
+        let message = decoded.choices?.first?.message
+        let content = message?.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let reasoning = message?.reasoning_content ?? ""
+        guard !content.isEmpty || !reasoning.isEmpty else { throw DeepSeekError.emptyReply }
+        return DeepSeekReply(content: content, reasoning: reasoning)
+    }
+}

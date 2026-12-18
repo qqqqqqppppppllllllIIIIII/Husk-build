@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>DS Chat Terminal</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #04050a; overflow: hidden;
+  }
+  #screen_container {
+    width: 100%; height: 100%;
+  }
+  #screen_container > div {
+    white-space: pre;
+    font: 14px/15px Menlo, Monaco, Consolas, monospace;
+    color: #e6e6e6;
+    padding: 10px;
+  }
+  #screen_container > canvas {
+    display: none;
+  }
+  #status {
+    position: fixed; right: 8px; top: 8px;
+    font: 11px Menlo, monospace; color: rgba(255,255,255,0.5);
+    background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+<div id="screen_container">
+  <div style="white-space:pre;font:14px/15px monospace"></div>
+  <canvas style="display:none"></canvas>
+</div>
+<div id="status">启动中…</div>
+<script src="libv86.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var emulator = null;
+  var booted = false;
+  var lastScreen = "";
+  var pollTimer = null;
+
+  function post(type, payload) {
+    var data = Object.assign({ type: type }, payload || {});
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.term) {
+      try { window.webkit.messageHandlers.term.postMessage(data); } catch (e) {}
+    }
+  }
+
+  function readScreen() {
+    if (emulator && emulator.screen_adapter && emulator.screen_adapter.get_text_screen) {
+      try {
+        var rows = emulator.screen_adapter.get_text_screen();
+        var end = rows.length;
+        while (end > 0 && rows[end - 1].replace(/\s+$/, "") === "") end--;
+        return rows.slice(0, end).join("\n");
+      } catch (e) {}
+    }
+    return "";
+  }
+
+  function setStatus(text) {
+    var el = document.getElementById("status");
+    if (el) el.textContent = text;
+  }
+
+  function notifyOutput(force) {
+    var screen = readScreen();
+    if (force || screen !== lastScreen) {
+      lastScreen = screen;
+      post("output", { text: screen });
+    }
+  }
+
+  function boot() {
+    try {
+      emulator = new V86({
+        wasm_path: "v86.wasm",
+        memory_size: 512 * 1024 * 1024,
+        vga_memory_size: 8 * 1024 * 1024,
+        screen_container: document.getElementById("screen_container"),
+        bios: { url: "bios/seabios.bin" },
+        vga_bios: { url: "bios/vgabios.bin" },
+        cdrom: { url: "TinyCore-11.0.iso" },
+        boot_order: 0x213, // CD → floppy → harddisk
+        net_device: { relay_url: "wss://relay.widgetry.org/" },
+        autostart: true
+      });
+    } catch (e) {
+      post("error", { message: "V86 init failed: " + e });
+      setStatus("初始化失败");
+      return;
+    }
+
+    // 每 800ms 节流上报一次屏幕文本（供 AI 读取）。
+    pollTimer = setInterval(function () {
+      if (emulator) notifyOutput(false);
+    }, 800);
+
+    // 启动后 2s 视为已 boot（TinyCore 还在继续初始化，属正常）。
+    setTimeout(function () {
+      booted = true;
+      setStatus("已启动");
+      post("status", { booted: true, running: emulator ? emulator.is_running() : false });
+    }, 2000);
+  }
+
+  window.dsTerm = {
+    // 注入按键文本（命令 / 登录凭证自动填写）。
+    inject: function (text) {
+      if (!emulator) return "no-emulator";
+      try { emulator.keyboard_send_text(text); return "ok"; }
+      catch (e) { return String(e); }
+    },
+    // 注入命令并回车。
+    runCommand: function (cmd) {
+      if (!emulator) return "no-emulator";
+      try { emulator.keyboard_send_text(cmd + "\n"); return "ok"; }
+      catch (e) { return String(e); }
+    },
+    // 读取当前 VGA 文本屏幕（供 AI / 回传渲染）。
+    readScreen: function () { return readScreen(); },
+    // 前台强渲染 / 后台弱渲染。
+    setForeground: function (fg) {
+      if (!emulator) return;
+      try { if (fg) { emulator.run(); } else { emulator.stop(); } } catch (e) {}
+    },
+    status: function () {
+      return {
+        booted: booted,
+        running: emulator ? emulator.is_running() : false,
+        screen: readScreen()
+      };
+    }
+  };
+
+  window.onload = boot;
+})();
+</script>
+</body>
+</html>
