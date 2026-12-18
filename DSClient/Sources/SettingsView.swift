@@ -42,13 +42,6 @@ struct SettingsView: View {
                             .pickerStyle(.segmented)
                         }
 
-                        section(title: "本地终端") {
-                            Text("内置 v86（copy/v86，MIT）+ TinyCore Linux 镜像，完全离线可跑。联网走 wss://relay.widgetry.org/ 中继。")
-                                .font(.system(size: 12, weight: .regular, design: .rounded))
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-
                         Text("请求以 Authorization: Bearer <API Key> 发送到 <Base URL>/chat/completions，支持流式与深度思考（reasoning_content）。")
                             .font(.system(size: 12, weight: .regular, design: .rounded))
                             .foregroundStyle(.secondary)

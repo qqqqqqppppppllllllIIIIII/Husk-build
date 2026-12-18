@@ -26,10 +26,6 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
-      # v86 运行时 + TinyCore 镜像以“蓝色文件夹”整体拷入 bundle，
-      # 保证 index.html 里的相对路径（libv86.js / v86.wasm / bios / iso）可用。
-      - path: Resources/v86
-        type: folder
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mj.dsclient

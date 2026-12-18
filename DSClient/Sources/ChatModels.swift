@@ -12,8 +12,6 @@ struct ChatMessage: Identifiable, Codable, Equatable {
     var role: Role
     var content: String
     var reasoning: String
-    /// AI 执行命令后回传的终端输出（可选，用于在气泡里渲染）。
-    var commandOutput: String?
     var createdAt: Date
 
     init(
@@ -21,14 +19,12 @@ struct ChatMessage: Identifiable, Codable, Equatable {
         role: Role,
         content: String,
         reasoning: String = "",
-        commandOutput: String? = nil,
         createdAt: Date = Date()
     ) {
         self.id = id
         self.role = role
         self.content = content
         self.reasoning = reasoning
-        self.commandOutput = commandOutput
         self.createdAt = createdAt
     }
 }

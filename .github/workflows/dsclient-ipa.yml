@@ -64,7 +64,7 @@ jobs:
           cd "$OUT"
           ditto -c -k --sequesterRsrc --keepParent Payload DSClient-unsigned.ipa
           ls -l DSClient-unsigned.ipa
-          unzip -l DSClient-unsigned.ipa | grep -E "Payload/DSClient.app/(DSClient|Info.plist|v86/TinyCore-11.0.iso)$"
+          unzip -l DSClient-unsigned.ipa | grep -E "Payload/DSClient.app/(DSClient|Info.plist)$"
           shasum -a 256 DSClient-unsigned.ipa
 
       - name: Upload IPA

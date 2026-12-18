@@ -3,7 +3,9 @@ import SwiftUI
 @main
 struct DSClientApp: App {
     @StateObject private var chat = ChatStore()
-    @StateObject private var terminal = TerminalController()
+    @StateObject private var browser = BrowserController()
+    @StateObject private var fileStore = FileStore()
+    @StateObject private var appState = AppState()
 
     init() {
         UserDefaults.standard.register(defaults: [
@@ -17,14 +19,15 @@ struct DSClientApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(chat)
-                .environmentObject(terminal)
+                .environmentObject(browser)
+                .environmentObject(fileStore)
+                .environmentObject(appState)
         }
     }
 }
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @EnvironmentObject private var terminal: TerminalController
     @AppStorage(DSSettings.appearanceKey) private var appearance: String = DSSettings.defaultAppearance
 
     var body: some View {
@@ -34,10 +37,6 @@ struct RootView: View {
         }
         .environment(\.renderTier, RenderTier(isForeground: scenePhase == .active))
         .preferredColorScheme(preferredScheme)
-        .onChange(of: scenePhase) { _, phase in
-            // 前台强渲染、后台弱渲染：直接驱动 v86 的 run/stop。
-            terminal.setForeground(phase == .active)
-        }
     }
 
     private var preferredScheme: ColorScheme? {
@@ -50,16 +49,25 @@ struct RootView: View {
 }
 
 struct MainTabs: View {
+    @EnvironmentObject private var appState: AppState
+
     var body: some View {
-        TabView {
+        TabView(selection: $appState.selectedTab) {
             ChatView()
                 .tabItem { Label("聊天", systemImage: "bubble.left.and.bubble.right") }
+                .tag(AppTab.chat)
 
-            TerminalView()
-                .tabItem { Label("终端", systemImage: "terminal") }
+            FilesView()
+                .tabItem { Label("文件", systemImage: "folder") }
+                .tag(AppTab.files)
+
+            BrowserView()
+                .tabItem { Label("浏览器", systemImage: "safari") }
+                .tag(AppTab.browser)
 
             SettingsView()
                 .tabItem { Label("设置", systemImage: "gearshape") }
+                .tag(AppTab.settings)
         }
         .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
     }
