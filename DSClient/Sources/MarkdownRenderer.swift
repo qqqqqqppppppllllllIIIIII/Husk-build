@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-enum MarkdownBlock: Identifiable {
+struct MarkdownBlock: Identifiable {
     enum Kind {
         case text(String)
         case code(language: String?, body: String)
