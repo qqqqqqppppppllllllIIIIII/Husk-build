@@ -5,6 +5,10 @@ struct DSConnection: Hashable {
     var baseURL: String
     var model: String
     var apiKey: String
+    var temperature: Double
+
+    /// 深度思考开关：pro 模型开启 thinking，flash 为快速模式默认关闭。
+    var thinkingEnabled: Bool { model == DSModels.pro }
 }
 
 /// 模型预设：官方模型可切换。
@@ -19,11 +23,13 @@ enum DSSettings {
     static let baseURLKey = "ds.baseURL"
     static let modelKey = "ds.model"
     static let apiKeyKey = "ds.apiKey"
+    static let temperatureKey = "ds.temperature"
     static let appearanceKey = "ds.appearance"
     static let providerKey = "ds.provider"
 
     static let defaultBaseURL = "https://api.deepseek.com"
     static let defaultModel = DSModels.pro
+    static let defaultTemperature: Double = 0.3
     static let defaultAppearance = "system"
     static let defaultProviderID = "deepseek"
 
@@ -48,7 +54,12 @@ enum DSSettings {
         (UserDefaults.standard.string(forKey: apiKeyKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    static var temperature: Double {
+        let raw = UserDefaults.standard.object(forKey: temperatureKey) as? NSNumber
+        return raw?.doubleValue ?? defaultTemperature
+    }
+
     static var connection: DSConnection {
-        DSConnection(baseURL: baseURL, model: model, apiKey: apiKey)
+        DSConnection(baseURL: baseURL, model: model, apiKey: apiKey, temperature: temperature)
     }
 }

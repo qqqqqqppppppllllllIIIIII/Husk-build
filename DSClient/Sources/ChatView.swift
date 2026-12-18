@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ChatView: View {
     @EnvironmentObject private var chat: ChatStore
+    @EnvironmentObject private var terminal: TerminalController
     @EnvironmentObject private var browser: BrowserController
     @EnvironmentObject private var appState: AppState
 
@@ -40,6 +41,8 @@ struct ChatView: View {
 private struct ThreadListView: View {
     @EnvironmentObject private var chat: ChatStore
     @State private var searchText = ""
+    @State private var renamingThread: ChatThread?
+    @State private var renameText = ""
 
     private var filteredThreads: [ChatThread] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -65,6 +68,14 @@ private struct ThreadListView: View {
                         .foregroundStyle(.secondary)
                 }
                 .tag(thread.id)
+                .contextMenu {
+                    Button {
+                        renameText = thread.title
+                        renamingThread = thread
+                    } label: {
+                        Label("重命名", systemImage: "pencil")
+                    }
+                }
                 .swipeActions(edge: .trailing) {
                     Button(role: .destructive) {
                         chat.delete(thread.id)
@@ -72,10 +83,33 @@ private struct ThreadListView: View {
                         Label("删除", systemImage: "trash")
                     }
                 }
+                .swipeActions(edge: .leading) {
+                    Button {
+                        renameText = thread.title
+                        renamingThread = thread
+                    } label: {
+                        Label("重命名", systemImage: "pencil")
+                    }
+                    .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+                }
             }
         }
         .listStyle(.sidebar)
         .searchable(text: $searchText, placement: .sidebar, prompt: "搜索会话")
+        .alert("重命名会话", isPresented: Binding(
+            get: { renamingThread != nil },
+            set: { if !$0 { renamingThread = nil } }
+        )) {
+            TextField("会话名称", text: $renameText)
+            Button("取消", role: .cancel) { renamingThread = nil }
+            Button("保存") {
+                if let thread = renamingThread {
+                    let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    chat.rename(thread.id, to: name.isEmpty ? "新会话" : name)
+                }
+                renamingThread = nil
+            }
+        }
     }
 }
 
@@ -83,9 +117,12 @@ private struct ThreadListView: View {
 
 private struct ChatDetailView: View {
     @EnvironmentObject private var chat: ChatStore
+    @EnvironmentObject private var terminal: TerminalController
+    @EnvironmentObject private var appState: AppState
     @Environment(\.renderTier) private var tier
 
     @State private var draft = ""
+    @State private var terminalMode = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -122,10 +159,9 @@ private struct ChatDetailView: View {
                         }
                     }
 
-                    if chat.isStreaming {
-                        StreamingBubble(reasoning: chat.streamingReasoning,
-                                        content: chat.streamingContent)
-                            .id("streaming")
+                    if chat.isSending {
+                        PendingBubble()
+                            .id("pending")
                     }
 
                     Color.clear.frame(height: 1).id("bottom")
@@ -133,7 +169,7 @@ private struct ChatDetailView: View {
                 .padding(.vertical, 8)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: chat.streamingContent) { _, _ in scroll(proxy) }
+            .onChange(of: chat.isSending) { _, _ in scroll(proxy) }
             .onChange(of: chat.activeThread?.messages.count) { _, _ in scroll(proxy) }
             .onChange(of: chat.activeThreadID) { _, _ in scroll(proxy) }
             .onAppear { scroll(proxy) }
@@ -142,6 +178,13 @@ private struct ChatDetailView: View {
 
     private var inputBar: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if terminalMode {
+                Text("终端模式：AI 会把你的需求转成命令，自动注入 v86 执行并回传输出")
+                    .font(.system(size: 11, weight: .regular, design: .rounded))
+                    .foregroundStyle(Color(red: 0.45, green: 0.75, blue: 0.45))
+                    .padding(.horizontal, 6)
+            }
+
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("和 DeepSeek 对话…", text: $draft, axis: .vertical)
                     .textFieldStyle(.plain)
@@ -152,6 +195,18 @@ private struct ChatDetailView: View {
                     .padding(.vertical, 10)
                     .submitLabel(.send)
                     .onSubmit(send)
+
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) { terminalMode.toggle() }
+                } label: {
+                    Image(systemName: terminalMode ? "terminal.fill" : "terminal")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(terminalMode
+                                         ? Color(red: 0.45, green: 0.75, blue: 0.45)
+                                         : .secondary)
+                        .frame(width: 40, height: 40)
+                }
+                .glassSurface(cornerRadius: 14)
 
                 Button(action: send) {
                     Image(systemName: "arrow.up")
@@ -175,14 +230,23 @@ private struct ChatDetailView: View {
     }
 
     private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !chat.isStreaming
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !chat.isSending
     }
 
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
-        guard !text.isEmpty, !chat.isStreaming else { return }
-        Task { await chat.send(text) }
+        guard !text.isEmpty, !chat.isSending else { return }
+
+        if terminalMode {
+            // 终端模式：AI 生成命令 → 注入 v86 → 输出回传渲染。
+            chat.append(ChatMessage(role: .user, content: text))
+            Task { await AICommandRunner.execute(request: text, chat: chat, terminal: terminal) }
+            // 顺便切到终端 Tab，让用户实时看到命令执行。
+            appState.selectedTab = .terminal
+        } else {
+            Task { await chat.send(text) }
+        }
     }
 
     private func scroll(_ proxy: ScrollViewProxy) {
@@ -200,21 +264,25 @@ private struct ChatDetailView: View {
 
 private struct ModelPicker: View {
     @AppStorage(DSSettings.modelKey) private var model: String = DSSettings.defaultModel
-    @AppStorage(DSSettings.baseURLKey) private var baseURL: String = DSSettings.defaultBaseURL
+
+    private func label(for item: String) -> String {
+        switch item {
+        case DSModels.pro: return "\(item) · 深度思考"
+        case DSModels.flash: return "\(item) · 快速"
+        default: return item
+        }
+    }
 
     var body: some View {
         Menu {
-            ForEach(ProviderPresets.allModels, id: \.self) { item in
+            ForEach(DSModels.all, id: \.self) { item in
                 Button {
                     model = item
-                    if let base = ProviderPresets.baseURL(forModel: item) {
-                        baseURL = base
-                    }
                 } label: {
                     if item == model {
-                        Label(item, systemImage: "checkmark")
+                        Label(label(for: item), systemImage: "checkmark")
                     } else {
-                        Text(item)
+                        Text(label(for: item))
                     }
                 }
             }
@@ -276,6 +344,10 @@ private struct AssistantBubble: View {
             if !message.content.isEmpty {
                 MarkdownBody(content: message.content)
             }
+
+            if let output = message.commandOutput, !output.isEmpty {
+                TerminalOutputBlock(output: output)
+            }
         }
         .padding(8)
         .glassSurface(cornerRadius: 20)
@@ -303,30 +375,52 @@ private struct ReasoningDisclosure: View {
     }
 }
 
-/// 流式生成中的气泡（reasoning + content 实时刷新）。
-private struct StreamingBubble: View {
-    let reasoning: String
-    let content: String
+/// 终端输出块：深色等宽字体渲染 AI 执行命令回传的 stdout/stderr。
+private struct TerminalOutputBlock: View {
+    let output: String
 
     var body: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 8) {
-                if !reasoning.isEmpty {
-                    ReasoningDisclosure(reasoning: reasoning)
-                }
-                if !content.isEmpty {
-                    MarkdownBody(content: content)
-                }
-                if reasoning.isEmpty && content.isEmpty {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("思考中…")
-                            .font(.system(size: 13, weight: .regular, design: .rounded))
-                            .foregroundStyle(.secondary)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            Text("终端输出")
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.horizontal, 12)
+                .padding(.top, 9)
+                .padding(.bottom, 7)
+
+            ScrollView([.horizontal, .vertical], showsIndicators: true) {
+                Text(output)
+                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 10)
             }
-            .padding(8)
+            .frame(maxHeight: 260)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(red: 0.04, green: 0.05, blue: 0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+        )
+    }
+}
+
+/// 非流式请求等待中的气泡。
+private struct PendingBubble: View {
+    var body: some View {
+        HStack(alignment: .top) {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("思考中…")
+                    .font(.system(size: 13, weight: .regular, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(12)
             .glassSurface(cornerRadius: 20)
             Spacer(minLength: 24)
         }

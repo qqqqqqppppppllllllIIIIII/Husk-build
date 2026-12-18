@@ -1,11 +1,9 @@
-name: DSClient unsigned IPA
+name: DSChat unsigned IPA
 
-# 构建 DSClient（独立 SwiftUI 工程，iOS 18 / iPhone+iPad）：无签名 ipa，供侧载工具自行重签。
+# 构建 DS Chat（SwiftUI，iOS 18 / iPhone+iPad）：无签名 ipa，供侧载工具自行重签。
 on:
   workflow_dispatch:
   push:
-    paths:
-      - "DSClient/**"
 
 permissions:
   contents: read
@@ -27,7 +25,7 @@ jobs:
           brew install xcodegen
           xcodegen --version
 
-      - name: App icon
+      - name: App icon (AppKit 自绘渐变 PNG 1024)
         working-directory: DSClient
         run: |
           swift scripts/makeicon.swift
@@ -57,21 +55,22 @@ jobs:
           set -euo pipefail
           APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/DSClient.app"
           test -d "$APP"
-          OUT="$RUNNER_TEMP/DSClient-ipa"
+          OUT="$RUNNER_TEMP/DSChat-ipa"
           rm -rf "$OUT"
           mkdir -p "$OUT/Payload"
-          ditto "$APP" "$OUT/Payload/DSClient.app"
+          # bundle 目录名用 App 显示名「DS Chat」，内部可执行仍是 DSClient。
+          ditto "$APP" "$OUT/Payload/DS Chat.app"
           cd "$OUT"
-          ditto -c -k --sequesterRsrc --keepParent Payload DSClient-unsigned.ipa
-          ls -l DSClient-unsigned.ipa
-          unzip -l DSClient-unsigned.ipa | grep -E "Payload/DSClient.app/(DSClient|Info.plist)$"
-          shasum -a 256 DSClient-unsigned.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload dsclient-unsigned.ipa
+          ls -l dsclient-unsigned.ipa
+          unzip -l dsclient-unsigned.ipa | grep -E "Payload/DS Chat.app/(DSClient|Info.plist|v86/TinyCore-11.0.iso)$"
+          shasum -a 256 dsclient-unsigned.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: DSClient-unsigned-ipa
-          path: ${{ runner.temp }}/DSClient-ipa/DSClient-unsigned.ipa
+          name: dsclient-unsigned-ipa
+          path: ${{ runner.temp }}/DSChat-ipa/dsclient-unsigned.ipa
           if-no-files-found: error
 
       - name: Upload build log

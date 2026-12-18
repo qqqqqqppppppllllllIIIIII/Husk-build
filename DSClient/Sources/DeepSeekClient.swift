@@ -42,11 +42,17 @@ struct DeepSeekReply {
 }
 
 enum DeepSeekClient {
+    /// DeepSeek V4 深度思考开关，随请求发送：`"thinking": {"type": "enabled"}`。
+    private struct Thinking: Encodable {
+        let type: String
+    }
+
     private struct RequestBody: Encodable {
         let model: String
         let messages: [WireMessage]
         let stream: Bool
         let temperature: Double
+        let thinking: Thinking
     }
 
     private struct Chunk: Decodable {
@@ -100,7 +106,13 @@ enum DeepSeekClient {
             request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         }
         request.httpBody = try JSONEncoder().encode(
-            RequestBody(model: connection.model, messages: messages, stream: stream, temperature: temperature)
+            RequestBody(
+                model: connection.model,
+                messages: messages,
+                stream: stream,
+                temperature: temperature,
+                thinking: Thinking(type: connection.thinkingEnabled ? "enabled" : "disabled")
+            )
         )
         return request
     }
@@ -151,14 +163,13 @@ enum DeepSeekClient {
         }
     }
 
-    /// 非流式补全：返回 content 与 reasoning_content（用于命令生成等一次性调用）。
+    /// 非流式补全：返回 content 与 reasoning_content（聊天与命令生成统一走这里）。
     static func complete(
         connection: DSConnection,
-        messages: [WireMessage],
-        temperature: Double = 0.3
+        messages: [WireMessage]
     ) async throws -> DeepSeekReply {
         let request = try request(connection: connection, messages: messages,
-                                  stream: false, temperature: temperature)
+                                  stream: false, temperature: connection.temperature)
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {

@@ -1,15 +1,12 @@
 import Foundation
 import Combine
 
-/// 多会话聊天：本地持久化 + 流式补全（reasoning_content 与 content 分开累积）。
+/// 多会话聊天：本地持久化 + 非流式补全（reasoning_content 与 content 分开处理）。
 @MainActor
 final class ChatStore: ObservableObject {
     @Published var threads: [ChatThread] = []
     @Published var activeThreadID: UUID?
-    @Published var isStreaming = false
-    @Published var streamingReasoning = ""
-    @Published var streamingContent = ""
-    @Published var streamError: String?
+    @Published var isSending = false
 
     private let storeURL: URL
 
@@ -59,7 +56,7 @@ final class ChatStore: ObservableObject {
 
     func send(_ text: String) async {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isStreaming else { return }
+        guard !trimmed.isEmpty, !isSending else { return }
         ensureActiveThread()
         guard let idx = threads.firstIndex(where: { $0.id == activeThreadID }) else { return }
 
@@ -70,41 +67,24 @@ final class ChatStore: ObservableObject {
         }
         save()
 
-        isStreaming = true
-        streamingReasoning = ""
-        streamingContent = ""
-        streamError = nil
+        isSending = true
+        defer { isSending = false }
 
-        var reasoningAccum = ""
-        var contentAccum = ""
-        var failure: String?
-
+        // 非流式：一次请求返回完整 reasoning_content 与 content。
+        let wire = wireMessages(for: idx)
         do {
-            let stream = DeepSeekClient.stream(
+            let reply = try await DeepSeekClient.complete(
                 connection: DSSettings.connection,
-                messages: wireMessages(for: idx)
+                messages: wire
             )
-            for try await event in stream {
-                switch event {
-                case .reasoning(let r): reasoningAccum += r
-                case .content(let c): contentAccum += c
-                case .finished: break
-                }
-            }
+            let content = reply.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            append(ChatMessage(
+                role: .assistant,
+                content: content.isEmpty && !reply.reasoning.isEmpty ? "（无正文回复）" : content,
+                reasoning: reply.reasoning
+            ))
         } catch {
-            failure = error.localizedDescription
-        }
-
-        isStreaming = false
-        streamingReasoning = ""
-        streamingContent = ""
-
-        let finalContent = contentAccum.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !finalContent.isEmpty || !reasoningAccum.isEmpty {
-            append(ChatMessage(role: .assistant, content: finalContent, reasoning: reasoningAccum))
-        } else {
-            streamError = failure
-            append(ChatMessage(role: .assistant, content: "（请求失败）\(failure ?? "未知错误")"))
+            append(ChatMessage(role: .assistant, content: "（请求失败）\(error.localizedDescription)"))
         }
     }
 
@@ -166,6 +146,7 @@ final class ChatStore: ObservableObject {
 
     private static let systemPrompt = """
     你是 DS Chat，一个运行在 iPad 上的 DeepSeek 助手。回答使用中文，简洁、准确、可执行。
-    涉及代码时用 markdown 围栏代码块并标注语言。
+    涉及代码时用 markdown 围栏代码块并标注语言。当用户希望「在终端里执行」某件事时，
+    你可以给出具体 shell 命令（TinyCore Linux / BusyBox 环境），并说明预期输出。
     """
 }

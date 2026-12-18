@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage(DSSettings.baseURLKey) private var baseURL: String = DSSettings.defaultBaseURL
     @AppStorage(DSSettings.modelKey) private var model: String = DSSettings.defaultModel
     @AppStorage(DSSettings.apiKeyKey) private var apiKey: String = ""
+    @AppStorage(DSSettings.temperatureKey) private var temperature: Double = DSSettings.defaultTemperature
     @AppStorage(DSSettings.appearanceKey) private var appearance: String = DSSettings.defaultAppearance
     @AppStorage(DSSettings.providerKey) private var providerID: String = DSSettings.defaultProviderID
 
@@ -23,6 +24,8 @@ struct SettingsView: View {
                             field(title: "Base URL", hint: "https://api.deepseek.com", text: $baseURL, keyboard: .URL)
                             Divider().overlay(Color.gray.opacity(0.2))
                             modelField
+                            Divider().overlay(Color.gray.opacity(0.2))
+                            temperatureField
                         }
 
                         section(title: "鉴权") {
@@ -47,7 +50,14 @@ struct SettingsView: View {
                             .pickerStyle(.segmented)
                         }
 
-                        Text("请求以 Authorization: Bearer <API Key> 发送到 <Base URL>/chat/completions，支持流式与深度思考（reasoning_content）。")
+                        section(title: "本地终端") {
+                            Text("内置 v86（copy/v86，MIT）+ TinyCore Linux 镜像，完全离线可跑。联网走 wss://relay.widgetry.org/ 中继，可在 Linux 内 apt / curl / git。")
+                                .font(.system(size: 12, weight: .regular, design: .rounded))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Text("请求以 Authorization: Bearer <API Key> 非流式发送到 <Base URL>/chat/completions；pro 模型带 thinking 参数，思考过程（reasoning_content）与答案分开显示。")
                             .font(.system(size: 12, weight: .regular, design: .rounded))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,6 +67,7 @@ struct SettingsView: View {
                             baseURL = DSSettings.defaultBaseURL
                             model = DSSettings.defaultModel
                             apiKey = ""
+                            temperature = DSSettings.defaultTemperature
                             appearance = DSSettings.defaultAppearance
                             providerID = DSSettings.defaultProviderID
                         } label: {
@@ -127,19 +138,22 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Menu {
-                    ForEach(ProviderPresets.allModels, id: \.self) { item in
+                    ForEach(DSModels.all, id: \.self) { item in
                         Button {
                             model = item
-                            if let base = ProviderPresets.baseURL(forModel: item) {
-                                baseURL = base
-                            }
+                            baseURL = DSSettings.defaultBaseURL
                         } label: {
-                            if item == model { Label(item, systemImage: "checkmark") } else { Text(item) }
+                            if item == model {
+                                Label(item == DSModels.pro ? "\(item) · 深度思考" : "\(item) · 快速",
+                                      systemImage: "checkmark")
+                            } else {
+                                Text(item == DSModels.pro ? "\(item) · 深度思考" : "\(item) · 快速")
+                            }
                         }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("全部模型")
+                        Text("官方模型")
                         Image(systemName: "chevron.up.chevron.down")
                     }
                     .font(.system(size: 11.5, weight: .medium, design: .rounded))
@@ -151,6 +165,22 @@ struct SettingsView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .font(.system(size: 15, weight: .regular, design: .rounded))
+                .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+        }
+    }
+
+    private var temperatureField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("温度")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Text(String(format: "%.2f", temperature))
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Color(red: 0.55, green: 0.45, blue: 1.0))
+            }
+            Slider(value: $temperature, in: 0...2, step: 0.05)
                 .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
         }
     }
