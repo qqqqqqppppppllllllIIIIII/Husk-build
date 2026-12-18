@@ -39,13 +39,23 @@ struct ChatView: View {
 
 private struct ThreadListView: View {
     @EnvironmentObject private var chat: ChatStore
+    @State private var searchText = ""
+
+    private var filteredThreads: [ChatThread] {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return chat.threads }
+        return chat.threads.filter { thread in
+            thread.title.localizedCaseInsensitiveContains(query) ||
+            thread.messages.contains { $0.content.localizedCaseInsensitiveContains(query) }
+        }
+    }
 
     var body: some View {
         List(selection: Binding(
             get: { chat.activeThreadID },
             set: { id in if let id { chat.select(id) } }
         )) {
-            ForEach(chat.threads) { thread in
+            ForEach(filteredThreads) { thread in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(thread.title.isEmpty ? "新会话" : thread.title)
                         .font(.system(size: 15, weight: .medium, design: .rounded))
@@ -65,6 +75,7 @@ private struct ThreadListView: View {
             }
         }
         .listStyle(.sidebar)
+        .searchable(text: $searchText, placement: .sidebar, prompt: "搜索会话")
     }
 }
 
