@@ -50,7 +50,7 @@ struct SettingsView: View {
                         section(title: "接口") {
                             field(title: "Base URL", hint: "例如 http://192.168.1.8:1234/v1", text: $baseURL, keyboard: .URL)
                             Divider().overlay(Color.white.opacity(0.12))
-                            field(title: "模型名", hint: "例如 qwen2.5-7b-instruct", text: $model, keyboard: .default)
+                            modelField
                         }
 
                         section(title: "参与 AI（多 AI 协作）") {
@@ -173,6 +173,48 @@ struct SettingsView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.5))
             }
+        }
+    }
+
+    private var modelField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("模型名")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.6))
+
+                Spacer(minLength: 0)
+
+                if let preset = currentPreset, !preset.models.isEmpty {
+                    Menu {
+                        ForEach(preset.models, id: \.self) { item in
+                            Button {
+                                model = item
+                            } label: {
+                                if item == model {
+                                    Label(item, systemImage: "checkmark")
+                                } else {
+                                    Text(item)
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("预设模型 \(preset.models.count)")
+                            Image(systemName: "chevron.up.chevron.down")
+                        }
+                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.75))
+                    }
+                }
+            }
+
+            TextField("例如 qwen2.5-7b-instruct", text: $model)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.system(size: 15, weight: .regular, design: .rounded))
+                .foregroundStyle(.white)
+                .tint(.white)
         }
     }
 
