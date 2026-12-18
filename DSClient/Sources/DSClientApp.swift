@@ -11,7 +11,8 @@ struct DSClientApp: App {
         UserDefaults.standard.register(defaults: [
             DSSettings.baseURLKey: DSSettings.defaultBaseURL,
             DSSettings.modelKey: DSSettings.defaultModel,
-            DSSettings.appearanceKey: DSSettings.defaultAppearance
+            DSSettings.appearanceKey: DSSettings.defaultAppearance,
+            DSSettings.providerKey: DSSettings.defaultProviderID
         ])
     }
 

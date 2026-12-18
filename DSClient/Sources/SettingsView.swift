@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage(DSSettings.modelKey) private var model: String = DSSettings.defaultModel
     @AppStorage(DSSettings.apiKeyKey) private var apiKey: String = ""
     @AppStorage(DSSettings.appearanceKey) private var appearance: String = DSSettings.defaultAppearance
+    @AppStorage(DSSettings.providerKey) private var providerID: String = DSSettings.defaultProviderID
 
     var body: some View {
         NavigationStack {
@@ -14,7 +15,11 @@ struct SettingsView: View {
 
                 ScrollView {
                     VStack(spacing: 16) {
-                        section(title: "DeepSeek 接口") {
+                        section(title: "服务商") {
+                            providerPicker
+                        }
+
+                        section(title: "接口") {
                             field(title: "Base URL", hint: "https://api.deepseek.com", text: $baseURL, keyboard: .URL)
                             Divider().overlay(Color.gray.opacity(0.2))
                             modelField
@@ -53,6 +58,7 @@ struct SettingsView: View {
                             model = DSSettings.defaultModel
                             apiKey = ""
                             appearance = DSSettings.defaultAppearance
+                            providerID = DSSettings.defaultProviderID
                         } label: {
                             Text("恢复默认")
                                 .font(.system(size: 15, weight: .medium, design: .rounded))
@@ -69,6 +75,50 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
+    private var providerPicker: some View {
+        Menu {
+            ForEach(ProviderPresets.all) { preset in
+                Button {
+                    apply(preset)
+                } label: {
+                    Label(preset.name, systemImage: "bolt.horizontal")
+                }
+            }
+            Divider()
+            Button("自定义") {
+                providerID = ProviderPresets.customID
+            }
+        } label: {
+            HStack {
+                Text(DSSettings.currentProvider?.name ?? "自定义")
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+
+        if let preset = DSSettings.currentProvider {
+            Text(preset.note)
+                .font(.system(size: 12, weight: .regular, design: .rounded))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text("自定义：手动填写 Base URL 与模型名，支持任意 OpenAI 兼容的 /chat/completions 端点。")
+                .font(.system(size: 12, weight: .regular, design: .rounded))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func apply(_ preset: ProviderPreset) {
+        providerID = preset.id
+        baseURL = preset.baseURL
+        model = preset.model
+    }
+
     private var modelField: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -77,14 +127,14 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Menu {
-                    ForEach(DSModels.all, id: \.self) { item in
+                    ForEach(DSSettings.currentProvider?.models ?? DSModels.all, id: \.self) { item in
                         Button { model = item } label: {
                             if item == model { Label(item, systemImage: "checkmark") } else { Text(item) }
                         }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("官方模型")
+                        Text("预设模型")
                         Image(systemName: "chevron.up.chevron.down")
                     }
                     .font(.system(size: 11.5, weight: .medium, design: .rounded))

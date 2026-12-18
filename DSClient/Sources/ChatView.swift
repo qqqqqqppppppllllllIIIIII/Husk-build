@@ -192,7 +192,7 @@ private struct ModelPicker: View {
 
     var body: some View {
         Menu {
-            ForEach(DSModels.all, id: \.self) { item in
+            ForEach(DSSettings.currentProvider?.models ?? DSModels.all, id: \.self) { item in
                 Button {
                     model = item
                 } label: {
