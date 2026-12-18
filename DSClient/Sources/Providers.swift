@@ -135,4 +135,24 @@ enum ProviderPresets {
         guard let id, id != customID else { return nil }
         return all.first { $0.id == id }
     }
+
+    /// 所有品牌的模型合集（去重），供模型下拉直接选择。
+    static var allModels: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for preset in all {
+            for model in preset.models where seen.insert(model).inserted {
+                result.append(model)
+            }
+        }
+        return result
+    }
+
+    /// 根据模型名反查所属服务商的 Base URL，选择模型时自动带上正确端点。
+    static func baseURL(forModel model: String) -> String? {
+        for preset in all where preset.models.contains(model) {
+            return preset.baseURL
+        }
+        return nil
+    }
 }

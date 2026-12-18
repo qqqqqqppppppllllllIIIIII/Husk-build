@@ -127,14 +127,19 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Menu {
-                    ForEach(DSSettings.currentProvider?.models ?? DSModels.all, id: \.self) { item in
-                        Button { model = item } label: {
+                    ForEach(ProviderPresets.allModels, id: \.self) { item in
+                        Button {
+                            model = item
+                            if let base = ProviderPresets.baseURL(forModel: item) {
+                                baseURL = base
+                            }
+                        } label: {
                             if item == model { Label(item, systemImage: "checkmark") } else { Text(item) }
                         }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("预设模型")
+                        Text("全部模型")
                         Image(systemName: "chevron.up.chevron.down")
                     }
                     .font(.system(size: 11.5, weight: .medium, design: .rounded))

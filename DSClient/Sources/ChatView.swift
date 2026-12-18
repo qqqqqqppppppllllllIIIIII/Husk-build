@@ -189,12 +189,16 @@ private struct ChatDetailView: View {
 
 private struct ModelPicker: View {
     @AppStorage(DSSettings.modelKey) private var model: String = DSSettings.defaultModel
+    @AppStorage(DSSettings.baseURLKey) private var baseURL: String = DSSettings.defaultBaseURL
 
     var body: some View {
         Menu {
-            ForEach(DSSettings.currentProvider?.models ?? DSModels.all, id: \.self) { item in
+            ForEach(ProviderPresets.allModels, id: \.self) { item in
                 Button {
                     model = item
+                    if let base = ProviderPresets.baseURL(forModel: item) {
+                        baseURL = base
+                    }
                 } label: {
                     if item == model {
                         Label(item, systemImage: "checkmark")
