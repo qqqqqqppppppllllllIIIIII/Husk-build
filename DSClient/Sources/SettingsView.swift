@@ -50,8 +50,8 @@ struct SettingsView: View {
                             .pickerStyle(.segmented)
                         }
 
-                        section(title: "本地终端") {
-                            Text("内置 v86（copy/v86，MIT）+ TinyCore Linux 镜像，完全离线可跑。联网走 wss://relay.widgetry.org/ 中继，可在 Linux 内 apt / curl / git。")
+                        section(title: "内置浏览器") {
+                            Text("内置 WKWebView 浏览器，可联网访问网站；聊天里的链接也会在浏览器打开。")
                                 .font(.system(size: 12, weight: .regular, design: .rounded))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)

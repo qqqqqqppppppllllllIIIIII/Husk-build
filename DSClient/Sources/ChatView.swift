@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ChatView: View {
     @EnvironmentObject private var chat: ChatStore
-    @EnvironmentObject private var terminal: TerminalController
     @EnvironmentObject private var browser: BrowserController
     @EnvironmentObject private var appState: AppState
 
@@ -117,12 +116,9 @@ private struct ThreadListView: View {
 
 private struct ChatDetailView: View {
     @EnvironmentObject private var chat: ChatStore
-    @EnvironmentObject private var terminal: TerminalController
-    @EnvironmentObject private var appState: AppState
     @Environment(\.renderTier) private var tier
 
     @State private var draft = ""
-    @State private var terminalMode = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -178,13 +174,6 @@ private struct ChatDetailView: View {
 
     private var inputBar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if terminalMode {
-                Text("终端模式：AI 会把你的需求转成命令，自动注入 v86 执行并回传输出")
-                    .font(.system(size: 11, weight: .regular, design: .rounded))
-                    .foregroundStyle(Color(red: 0.45, green: 0.75, blue: 0.45))
-                    .padding(.horizontal, 6)
-            }
-
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("和 DeepSeek 对话…", text: $draft, axis: .vertical)
                     .textFieldStyle(.plain)
@@ -195,18 +184,6 @@ private struct ChatDetailView: View {
                     .padding(.vertical, 10)
                     .submitLabel(.send)
                     .onSubmit(send)
-
-                Button {
-                    withAnimation(.easeOut(duration: 0.15)) { terminalMode.toggle() }
-                } label: {
-                    Image(systemName: terminalMode ? "terminal.fill" : "terminal")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(terminalMode
-                                         ? Color(red: 0.45, green: 0.75, blue: 0.45)
-                                         : .secondary)
-                        .frame(width: 40, height: 40)
-                }
-                .glassSurface(cornerRadius: 14)
 
                 Button(action: send) {
                     Image(systemName: "arrow.up")
@@ -237,16 +214,7 @@ private struct ChatDetailView: View {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
         guard !text.isEmpty, !chat.isSending else { return }
-
-        if terminalMode {
-            // 终端模式：AI 生成命令 → 注入 v86 → 输出回传渲染。
-            chat.append(ChatMessage(role: .user, content: text))
-            Task { await AICommandRunner.execute(request: text, chat: chat, terminal: terminal) }
-            // 顺便切到终端 Tab，让用户实时看到命令执行。
-            appState.selectedTab = .terminal
-        } else {
-            Task { await chat.send(text) }
-        }
+        Task { await chat.send(text) }
     }
 
     private func scroll(_ proxy: ScrollViewProxy) {
@@ -344,10 +312,6 @@ private struct AssistantBubble: View {
             if !message.content.isEmpty {
                 MarkdownBody(content: message.content)
             }
-
-            if let output = message.commandOutput, !output.isEmpty {
-                TerminalOutputBlock(output: output)
-            }
         }
         .padding(8)
         .glassSurface(cornerRadius: 20)
@@ -372,41 +336,6 @@ private struct ReasoningDisclosure: View {
                 .foregroundStyle(Color(red: 0.65, green: 0.55, blue: 1.0))
         }
         .tint(Color(red: 0.65, green: 0.55, blue: 1.0))
-    }
-}
-
-/// 终端输出块：深色等宽字体渲染 AI 执行命令回传的 stdout/stderr。
-private struct TerminalOutputBlock: View {
-    let output: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("终端输出")
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.5))
-                .padding(.horizontal, 12)
-                .padding(.top, 9)
-                .padding(.bottom, 7)
-
-            ScrollView([.horizontal, .vertical], showsIndicators: true) {
-                Text(output)
-                    .font(.system(size: 12, weight: .regular, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 10)
-            }
-            .frame(maxHeight: 260)
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(red: 0.04, green: 0.05, blue: 0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-        )
     }
 }
 

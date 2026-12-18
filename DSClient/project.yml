@@ -26,9 +26,6 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
-      # v86 运行时 + TinyCore 镜像整体拷入 bundle，index.html 里的相对路径才可用。
-      - path: Resources/v86
-        type: folder
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mj.dsclient

@@ -3,7 +3,6 @@ import Combine
 
 enum AppTab: Hashable {
     case chat
-    case terminal
     case files
     case browser
     case settings

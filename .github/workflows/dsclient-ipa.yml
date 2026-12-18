@@ -63,7 +63,7 @@ jobs:
           cd "$OUT"
           ditto -c -k --sequesterRsrc --keepParent Payload dsclient-unsigned.ipa
           ls -l dsclient-unsigned.ipa
-          unzip -l dsclient-unsigned.ipa | grep -E "Payload/DS Chat.app/(DSClient|Info.plist|v86/TinyCore-11.0.iso)$"
+          unzip -l dsclient-unsigned.ipa | grep -E "Payload/DS Chat.app/(DSClient|Info.plist)$"
           shasum -a 256 dsclient-unsigned.ipa
 
       - name: Upload IPA

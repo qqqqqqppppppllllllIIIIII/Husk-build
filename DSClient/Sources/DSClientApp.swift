@@ -3,7 +3,6 @@ import SwiftUI
 @main
 struct DSClientApp: App {
     @StateObject private var chat = ChatStore()
-    @StateObject private var terminal = TerminalController()
     @StateObject private var browser = BrowserController()
     @StateObject private var fileStore = FileStore()
     @StateObject private var appState = AppState()
@@ -22,7 +21,6 @@ struct DSClientApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(chat)
-                .environmentObject(terminal)
                 .environmentObject(browser)
                 .environmentObject(fileStore)
                 .environmentObject(appState)
@@ -32,7 +30,6 @@ struct DSClientApp: App {
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @EnvironmentObject private var terminal: TerminalController
     @AppStorage(DSSettings.appearanceKey) private var appearance: String = DSSettings.defaultAppearance
 
     var body: some View {
@@ -42,10 +39,6 @@ struct RootView: View {
         }
         .environment(\.renderTier, RenderTier(isForeground: scenePhase == .active))
         .preferredColorScheme(preferredScheme)
-        .onChange(of: scenePhase) { _, phase in
-            // 前台强渲染、后台弱渲染：直接驱动 v86 的 run/stop。
-            terminal.setForeground(phase == .active)
-        }
     }
 
     private var preferredScheme: ColorScheme? {
@@ -65,10 +58,6 @@ struct MainTabs: View {
             ChatView()
                 .tabItem { Label("聊天", systemImage: "bubble.left.and.bubble.right") }
                 .tag(AppTab.chat)
-
-            TerminalView()
-                .tabItem { Label("终端", systemImage: "terminal") }
-                .tag(AppTab.terminal)
 
             FilesView()
                 .tabItem { Label("文件", systemImage: "folder") }
