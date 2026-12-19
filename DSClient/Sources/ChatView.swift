@@ -116,9 +116,13 @@ private struct ThreadListView: View {
 
 private struct ChatDetailView: View {
     @EnvironmentObject private var chat: ChatStore
+    @EnvironmentObject private var browser: BrowserController
+    @EnvironmentObject private var appState: AppState
+    @ObservedObject private var runner = AIBrowserRunner.shared
     @Environment(\.renderTier) private var tier
 
     @State private var draft = ""
+    @State private var browserMode = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -174,6 +178,13 @@ private struct ChatDetailView: View {
 
     private var inputBar: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if browserMode {
+                Text("浏览器模式：AI 会自动搜网页、点元素、填凭证并读回结果，你能实时看到浏览器在动")
+                    .font(.system(size: 11, weight: .regular, design: .rounded))
+                    .foregroundStyle(Color(red: 0.45, green: 0.75, blue: 0.95))
+                    .padding(.horizontal, 6)
+            }
+
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("和 DeepSeek 对话…", text: $draft, axis: .vertical)
                     .textFieldStyle(.plain)
@@ -184,6 +195,18 @@ private struct ChatDetailView: View {
                     .padding(.vertical, 10)
                     .submitLabel(.send)
                     .onSubmit(send)
+
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) { browserMode.toggle() }
+                } label: {
+                    Image(systemName: browserMode ? "globe.badge.chevron.backward" : "globe")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(browserMode
+                                         ? Color(red: 0.45, green: 0.75, blue: 0.95)
+                                         : .secondary)
+                        .frame(width: 42, height: 42)
+                }
+                .glassSurface(cornerRadius: 14)
 
                 Button(action: send) {
                     Image(systemName: "arrow.up")
@@ -207,14 +230,27 @@ private struct ChatDetailView: View {
     }
 
     private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !chat.isSending
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !chat.isSending
+            && !runner.isRunning
     }
 
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
-        guard !text.isEmpty, !chat.isSending else { return }
-        Task { await chat.send(text) }
+        guard !text.isEmpty, !chat.isSending, !runner.isRunning else { return }
+
+        if browserMode {
+            // 浏览器模式：记录用户消息，AI 全自动操作浏览器，结果自动回传聊天。
+            chat.append(ChatMessage(role: .user, content: text))
+            Task {
+                await AIBrowserRunner.shared.execute(
+                    request: text, chat: chat, browser: browser, appState: appState
+                )
+            }
+        } else {
+            Task { await chat.send(text) }
+        }
     }
 
     private func scroll(_ proxy: ScrollViewProxy) {
