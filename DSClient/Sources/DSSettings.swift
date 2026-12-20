@@ -25,6 +25,7 @@ enum DSSettings {
     static let temperatureKey = "ds.temperature"
     static let thinkingKey = "ds.thinkingEnabled"
     static let reasoningEffortKey = "ds.reasoningEffort"
+    static let contextCompressionKey = "ds.contextCompression"
     static let appearanceKey = "ds.appearance"
     static let providerKey = "ds.provider"
 
@@ -36,6 +37,12 @@ enum DSSettings {
     static let defaultReasoningEffort = "high"
     static let defaultAppearance = "system"
     static let defaultProviderID = "deepseek"
+    static let defaultContextCompression = true
+
+    /// 触发上下文压缩的阈值：未压缩消息数超过此值时，把较早的消息摘要。
+    static let compressionTriggerCount = 12
+    /// 压缩后保留的最近原文消息条数。
+    static let compressionKeepRecent = 6
 
     /// 官方 effort 映射表的完整档位全集（/models 拉取失败时兜底展示）。
     static let allEffortLevels = ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
@@ -77,6 +84,12 @@ enum DSSettings {
                 .trimmingCharacters(in: .whitespacesAndNewlines),
               !raw.isEmpty else { return defaultReasoningEffort }
         return raw
+    }
+
+    static var contextCompressionEnabled: Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: contextCompressionKey) != nil else { return defaultContextCompression }
+        return defaults.bool(forKey: contextCompressionKey)
     }
 
     static var connection: DSConnection {

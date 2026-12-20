@@ -7,6 +7,8 @@ final class ChatStore: ObservableObject {
     @Published var threads: [ChatThread] = []
     @Published var activeThreadID: UUID?
     @Published var isSending = false
+    /// 正在压缩上下文的会话 id（用于 UI 提示）。
+    @Published var compressingThreadID: UUID?
 
     private let storeURL: URL
 
@@ -70,8 +72,22 @@ final class ChatStore: ObservableObject {
         isSending = true
         defer { isSending = false }
 
+        // 发送前按阈值压缩过早的上下文（原文仍保留在本地，只压缩发送版本）。
+        if DSSettings.contextCompressionEnabled {
+            await compressIfNeeded(for: idx)
+            // 压缩可能改变会话顺序，重新定位索引。
+            guard let freshIdx = threads.firstIndex(where: { $0.id == activeThreadID }) else { return }
+            let wire = wireMessages(for: freshIdx)
+            await completeSend(wire: wire)
+        } else {
+            let wire = wireMessages(for: idx)
+            await completeSend(wire: wire)
+        }
+    }
+
+    /// 发起一次非流式补全并写入结果。
+    private func completeSend(wire: [WireMessage]) async {
         // 非流式：一次请求返回完整 reasoning_content 与 content。
-        let wire = wireMessages(for: idx)
         do {
             let reply = try await DeepSeekClient.complete(
                 connection: DSSettings.connection,
@@ -108,14 +124,91 @@ final class ChatStore: ObservableObject {
         }
     }
 
+    /// 构造发送用消息：system 提示 + 历史摘要（若有）+ 未压缩的原文。
+    /// 本地 messages 始终完整保留，压缩只作用于这里生成的发送版本。
     private func wireMessages(for idx: Int) -> [WireMessage] {
+        let thread = threads[idx]
+        let sorted = thread.sortedMessages
         var wire: [WireMessage] = [WireMessage("system", Self.systemPrompt)]
-        for message in threads[idx].sortedMessages {
+
+        if !thread.contextSummary.isEmpty {
+            wire.append(WireMessage(
+                "system",
+                "以下是本会话较早对话的压缩摘要，请据此延续上下文（原始消息仍完整保留，仅此处为节省 token 而摘要）：\n"
+                + thread.contextSummary
+            ))
+        }
+
+        let start = min(max(thread.compressedCount, 0), sorted.count)
+        for message in sorted[start...] {
             // DeepSeek 建议不要把 reasoning_content 回传，只回传 role + content。
             wire.append(WireMessage(message.role.rawValue, message.content))
         }
         return wire
     }
+
+    // MARK: - 上下文压缩
+
+    /// 按阈值把较早消息摘要；压缩失败不影响正常发送。
+    private func compressIfNeeded(for idx: Int) async {
+        let thread = threads[idx]
+        let sorted = thread.sortedMessages
+        let uncompressed = sorted.count - thread.compressedCount
+        guard uncompressed > DSSettings.compressionTriggerCount else { return }
+
+        // 保留最近 keepRecent 条原文，把「已压缩数 ..< 截止点」这一批纳入摘要。
+        let endIndex = sorted.count - DSSettings.compressionKeepRecent
+        guard endIndex > thread.compressedCount else { return }
+        let batch = Array(sorted[thread.compressedCount..<endIndex])
+
+        compressingThreadID = thread.id
+        defer {
+            if compressingThreadID == thread.id { compressingThreadID = nil }
+        }
+
+        let transcript = batch.map { message in
+            "[\(message.role.rawValue)] \(message.content)"
+        }.joined(separator: "\n")
+
+        let existing = thread.contextSummary
+        let prompt = existing.isEmpty
+            ? Self.compressionPrompt + "\n\n待摘要的对话：\n\(transcript)"
+            : Self.compressionPrompt + "\n\n此前已有的摘要：\n\(existing)\n\n新增待摘要的对话：\n\(transcript)"
+
+        // 压缩用 flash 模型 + 关闭思考，专门省 token；失败则本次不压缩，下次再试。
+        var compressionConnection = DSSettings.connection
+        compressionConnection.model = DSModels.flash
+        compressionConnection.thinkingEnabled = false
+
+        do {
+            let reply = try await DeepSeekClient.complete(
+                connection: compressionConnection,
+                messages: [WireMessage("system", prompt)]
+            )
+            let summary = reply.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !summary.isEmpty else { return }
+
+            guard let current = threads.firstIndex(where: { $0.id == thread.id }) else { return }
+            threads[current].contextSummary = String(summary.prefix(4000))
+            threads[current].compressedCount = endIndex
+            save()
+        } catch {
+            // 静默失败：压缩是优化项，不应阻断聊天。
+        }
+    }
+
+    /// 会话切换/手动触发时可对指定会话压缩（供 UI 调用）。
+    func compressActiveThread() async {
+        ensureActiveThread()
+        guard let idx = threads.firstIndex(where: { $0.id == activeThreadID }) else { return }
+        await compressIfNeeded(for: idx)
+    }
+
+    private static let compressionPrompt = """
+    你是对话摘要器。把给定的多轮对话压缩成一段简洁的中文摘要，供模型在后续对话中延续上下文使用。
+    要求：保留用户目标、关键结论、做出的决定、涉及的代码/命令要点和重要数据；省略寒暄与重复内容。
+    只输出摘要正文，不要解释，不要加“摘要：”之类前缀。控制在 800 字以内。
+    """
 
     // MARK: - 持久化
 

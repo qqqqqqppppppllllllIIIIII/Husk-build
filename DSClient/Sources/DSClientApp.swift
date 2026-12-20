@@ -14,6 +14,7 @@ struct DSClientApp: App {
             DSSettings.temperatureKey: DSSettings.defaultTemperature,
             DSSettings.thinkingKey: DSSettings.defaultThinkingEnabled,
             DSSettings.reasoningEffortKey: DSSettings.defaultReasoningEffort,
+            DSSettings.contextCompressionKey: DSSettings.defaultContextCompression,
             DSSettings.appearanceKey: DSSettings.defaultAppearance,
             DSSettings.providerKey: DSSettings.defaultProviderID
         ])

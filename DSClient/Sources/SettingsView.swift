@@ -2,12 +2,14 @@ import SwiftUI
 import UIKit
 
 struct SettingsView: View {
+    @EnvironmentObject private var chat: ChatStore
     @AppStorage(DSSettings.baseURLKey) private var baseURL: String = DSSettings.defaultBaseURL
     @AppStorage(DSSettings.modelKey) private var model: String = DSSettings.defaultModel
     @AppStorage(DSSettings.apiKeyKey) private var apiKey: String = ""
     @AppStorage(DSSettings.temperatureKey) private var temperature: Double = DSSettings.defaultTemperature
     @AppStorage(DSSettings.thinkingKey) private var thinkingEnabled: Bool = DSSettings.defaultThinkingEnabled
     @AppStorage(DSSettings.reasoningEffortKey) private var reasoningEffort: String = DSSettings.defaultReasoningEffort
+    @AppStorage(DSSettings.contextCompressionKey) private var contextCompression: Bool = DSSettings.defaultContextCompression
     @AppStorage(DSSettings.appearanceKey) private var appearance: String = DSSettings.defaultAppearance
     @AppStorage(DSSettings.providerKey) private var providerID: String = DSSettings.defaultProviderID
 
@@ -35,6 +37,10 @@ struct SettingsView: View {
                             thinkingField
                             Divider().overlay(Color.gray.opacity(0.2))
                             temperatureField
+                        }
+
+                        section(title: "上下文压缩") {
+                            compressionField
                         }
 
                         section(title: "鉴权") {
@@ -79,6 +85,7 @@ struct SettingsView: View {
                             temperature = DSSettings.defaultTemperature
                             thinkingEnabled = DSSettings.defaultThinkingEnabled
                             reasoningEffort = DSSettings.defaultReasoningEffort
+                            contextCompression = DSSettings.defaultContextCompression
                             appearance = DSSettings.defaultAppearance
                             providerID = DSSettings.defaultProviderID
                         } label: {
@@ -177,6 +184,48 @@ struct SettingsView: View {
                 .autocorrectionDisabled()
                 .font(.system(size: 15, weight: .regular, design: .rounded))
                 .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+        }
+    }
+
+    /// 上下文压缩：开关 + 当前会话压缩状态 + 手动压缩。
+    private var compressionField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("自动压缩历史")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Toggle("", isOn: $contextCompression)
+                    .labelsHidden()
+                    .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+            }
+
+            let thread = chat.activeThread
+            let compressed = thread?.compressedCount ?? 0
+            let total = thread?.sortedMessages.count ?? 0
+            HStack(spacing: 6) {
+                Text(compressed > 0
+                     ? "当前会话已压缩 \(compressed) 条历史（共 \(total) 条）"
+                     : "当前会话尚未压缩（共 \(total) 条消息）")
+                    .font(.system(size: 11.5, weight: .regular, design: .rounded))
+                    .foregroundStyle(.secondary)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    Task { await chat.compressActiveThread() }
+                } label: {
+                    Text("立即压缩")
+                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color(red: 0.55, green: 0.45, blue: 1.0))
+                }
+                .disabled(chat.compressingThreadID != nil)
+            }
+
+            Text("超过 \(DSSettings.compressionTriggerCount) 条未压缩消息时，自动用 flash 模型把较早对话摘要成一段，发送时带上摘要与最近 \(DSSettings.compressionKeepRecent) 条原文。原文始终完整保存在本机，不会丢失。")
+                .font(.system(size: 10.5, weight: .regular, design: .rounded))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
