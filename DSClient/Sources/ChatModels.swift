@@ -29,6 +29,19 @@ struct ChatMessage: Identifiable, Codable, Equatable {
     }
 }
 
+/// 一条长期记忆：跨会话保留，注入到每次请求的 system 提示中。
+struct MemoryItem: Identifiable, Codable, Equatable {
+    var id: UUID
+    var content: String
+    var createdAt: Date
+
+    init(id: UUID = UUID(), content: String, createdAt: Date = Date()) {
+        self.id = id
+        self.content = content
+        self.createdAt = createdAt
+    }
+}
+
 /// 一个会话线程，本地持久化。
 struct ChatThread: Identifiable, Codable, Equatable {
     var id: UUID

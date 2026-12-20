@@ -10,7 +10,11 @@ struct SettingsView: View {
     @AppStorage(DSSettings.thinkingKey) private var thinkingEnabled: Bool = DSSettings.defaultThinkingEnabled
     @AppStorage(DSSettings.reasoningEffortKey) private var reasoningEffort: String = DSSettings.defaultReasoningEffort
     @AppStorage(DSSettings.contextCompressionKey) private var contextCompression: Bool = DSSettings.defaultContextCompression
+    @AppStorage(DSSettings.memoryKey) private var memoryEnabled: Bool = DSSettings.defaultMemoryEnabled
     @AppStorage(DSSettings.appearanceKey) private var appearance: String = DSSettings.defaultAppearance
+
+    /// 手动添加记忆的输入。
+    @State private var newMemory = ""
     @AppStorage(DSSettings.providerKey) private var providerID: String = DSSettings.defaultProviderID
 
     /// 从模型本体（GET /models）拉取的思考强度档位。
@@ -41,6 +45,10 @@ struct SettingsView: View {
 
                         section(title: "上下文压缩") {
                             compressionField
+                        }
+
+                        section(title: "长期记忆") {
+                            memoryField
                         }
 
                         section(title: "鉴权") {
@@ -86,6 +94,7 @@ struct SettingsView: View {
                             thinkingEnabled = DSSettings.defaultThinkingEnabled
                             reasoningEffort = DSSettings.defaultReasoningEffort
                             contextCompression = DSSettings.defaultContextCompression
+                            memoryEnabled = DSSettings.defaultMemoryEnabled
                             appearance = DSSettings.defaultAppearance
                             providerID = DSSettings.defaultProviderID
                         } label: {
@@ -184,6 +193,100 @@ struct SettingsView: View {
                 .autocorrectionDisabled()
                 .font(.system(size: 15, weight: .regular, design: .rounded))
                 .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+        }
+    }
+
+    /// 长期记忆：开关 + 提取状态 + 记忆列表（可删）+ 手动添加 + 清空 + 手动提取。
+    private var memoryField: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("记住用户")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Toggle("", isOn: $memoryEnabled)
+                    .labelsHidden()
+                    .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+            }
+
+            if memoryEnabled {
+                HStack(spacing: 6) {
+                    Text(chat.memories.isEmpty
+                         ? "尚无记忆，聊天时会自动记住你的偏好和事实"
+                         : "已记住 \(chat.memories.count) 条")
+                        .font(.system(size: 11.5, weight: .regular, design: .rounded))
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Button {
+                        Task { await chat.extractMemoryManually() }
+                    } label: {
+                        Image(systemName: chat.isExtractingMemory ? "hourglass" : "arrow.triangle.2.circlepath")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Color(red: 0.55, green: 0.45, blue: 1.0))
+                    }
+                    .disabled(chat.isExtractingMemory)
+                }
+
+                if !chat.memories.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(chat.memories) { item in
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "brain")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(Color(red: 0.55, green: 0.45, blue: 1.0))
+                                    .padding(.top, 2)
+                                Text(item.content)
+                                    .font(.system(size: 12.5, weight: .regular, design: .rounded))
+                                    .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                                Button {
+                                    chat.removeMemory(item.id)
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color.white.opacity(0.05))
+                    )
+
+                    Button(role: .destructive) {
+                        chat.clearMemories()
+                    } label: {
+                        Text("清空全部记忆")
+                            .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    TextField("手动添加一条记忆，如：我是一名 iOS 开发者", text: $newMemory)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12.5, weight: .regular, design: .rounded))
+                        .disableAutocorrection(true)
+                    Button {
+                        chat.addMemory(newMemory)
+                        newMemory = ""
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color(red: 0.55, green: 0.45, blue: 1.0))
+                    }
+                    .disabled(newMemory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding(10)
+                .glassSurface(cornerRadius: 12)
+
+                Text("聊天时自动从对话里提取稳定事实并长期保存，新建会话也生效；每次对话会带上记忆，AI 在相关时自然运用。记忆只存在本机。")
+                    .font(.system(size: 10.5, weight: .regular, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

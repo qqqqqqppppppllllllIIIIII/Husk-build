@@ -9,12 +9,19 @@ final class ChatStore: ObservableObject {
     @Published var isSending = false
     /// 正在压缩上下文的会话 id（用于 UI 提示）。
     @Published var compressingThreadID: UUID?
+    /// 全局长期记忆：跨会话保留，注入到每次请求的 system 提示。
+    @Published var memories: [MemoryItem] = []
+    /// 正在从对话中提取记忆（用于 UI 提示）。
+    @Published var isExtractingMemory = false
 
     private let storeURL: URL
+    private let memoryURL: URL
 
     init() {
         storeURL = Self.defaultStoreURL()
+        memoryURL = Self.defaultMemoryURL()
         load()
+        loadMemories()
         if threads.isEmpty {
             let thread = ChatThread()
             threads.append(thread)
@@ -99,6 +106,10 @@ final class ChatStore: ObservableObject {
                 content: content.isEmpty && !reply.reasoning.isEmpty ? "（无正文回复）" : content,
                 reasoning: reply.reasoning
             ))
+            // 回复成功后异步提取长期记忆，不阻塞聊天。
+            if DSSettings.memoryEnabled {
+                Task { await extractMemory() }
+            }
         } catch {
             append(ChatMessage(role: .assistant, content: "（请求失败）\(error.localizedDescription)"))
         }
@@ -129,7 +140,7 @@ final class ChatStore: ObservableObject {
     private func wireMessages(for idx: Int) -> [WireMessage] {
         let thread = threads[idx]
         let sorted = thread.sortedMessages
-        var wire: [WireMessage] = [WireMessage("system", Self.systemPrompt)]
+        var wire: [WireMessage] = [WireMessage("system", Self.systemPrompt + memoryPromptBlock)]
 
         if !thread.contextSummary.isEmpty {
             wire.append(WireMessage(
@@ -145,6 +156,131 @@ final class ChatStore: ObservableObject {
             wire.append(WireMessage(message.role.rawValue, message.content))
         }
         return wire
+    }
+
+    // MARK: - 长期记忆
+
+    /// 把记忆拼进 system 提示：每条一行，要求模型在相关时自然利用、不要生硬复述。
+    private var memoryPromptBlock: String {
+        guard DSSettings.memoryEnabled, !memories.isEmpty else { return "" }
+        let lines = memories.map { "- \($0.content)" }.joined(separator: "\n")
+        return """
+
+        【关于用户的长期记忆】以下是此前对话中记住的、关于用户的事实与偏好。在相关时自然地加以利用（例如称呼、已知偏好、技术栈、身份信息），但不要在无关话题里生硬复述，也不要声称“我记得你说过”，除非用户主动问起。若与用户当前说法冲突，以用户当前说法为准：
+        \(lines)
+        """
+    }
+
+    /// 从当前会话最近对话里提取值得长期记住的事实，去重后合并进记忆。
+    /// 用 flash 模型 + 关闭思考，静默失败不阻断聊天。
+    private func extractMemory() async {
+        guard DSSettings.memoryEnabled else { return }
+        guard let idx = threads.firstIndex(where: { $0.id == activeThreadID }) else { return }
+        let recent = Array(threads[idx].sortedMessages.suffix(6))
+        guard !recent.isEmpty else { return }
+
+        // 已有记忆一并给模型，便于判断“新增/更新/删除”。
+        let existing = memories.map { "- \($0.content)" }.joined(separator: "\n")
+        let transcript = recent.map { "[\($0.role.rawValue)] \($0.content)" }
+            .joined(separator: "\n")
+        let prompt = Self.memoryExtractPrompt
+            + "\n\n【已有记忆】\n" + (existing.isEmpty ? "（空）" : existing)
+            + "\n\n【最近对话】\n" + transcript
+
+        var connection = DSSettings.connection
+        connection.model = DSModels.flash
+        connection.thinkingEnabled = false
+
+        isExtractingMemory = true
+        defer { isExtractingMemory = false }
+
+        do {
+            let reply = try await DeepSeekClient.complete(
+                connection: connection,
+                messages: [WireMessage("system", prompt)]
+            )
+            var text = reply.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            // 去掉可能的代码围栏。
+            if text.hasPrefix("```") {
+                text = text.replacingOccurrences(of: "```json", with: "")
+                    .replacingOccurrences(of: "```", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            // 优先按 JSON 数组解析，失败则按每行一条。
+            var facts: [String] = []
+            if let data = text.data(using: .utf8),
+               let arr = (try? JSONSerialization.jsonObject(with: data)) as? [Any] {
+                facts = arr.compactMap { $0 as? String }
+            }
+            if facts.isEmpty {
+                facts = text.components(separatedBy: .newlines)
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty && $0 != "无" && $0 != "[]" }
+            }
+            await applyMemoryFacts(facts)
+        } catch {
+            // 静默失败。
+        }
+    }
+
+    /// 把模型给出的事实合并进记忆：支持 "+" 新增、"-" 删除、"=" 更新，纯文本视作新增。
+    @MainActor
+    private func applyMemoryFacts(_ facts: [String]) async {
+        guard !facts.isEmpty else { return }
+        var updated = memories
+        for raw in facts {
+            let fact = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if fact.isEmpty || fact == "无" { continue }
+            if fact.hasPrefix("-") {
+                let target = String(fact.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+                updated.removeAll { $0.content == target || $0.content.contains(target) }
+            } else if fact.hasPrefix("+") {
+                let content = String(fact.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+                addFact(content, to: &updated)
+            } else if fact.hasPrefix("=") {
+                let content = String(fact.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+                updated.removeAll { $0.content.contains(content) || content.contains($0.content) }
+                addFact(content, to: &updated)
+            } else {
+                addFact(fact, to: &updated)
+            }
+        }
+        memories = updated
+        saveMemories()
+    }
+
+    private func addFact(_ content: String, to list: inout [MemoryItem]) {
+        guard !content.isEmpty, content.count <= 200 else { return }
+        // 去重：完全相同或互为子串。
+        if list.contains(where: { $0.content == content || $0.content.contains(content) || content.contains($0.content) }) {
+            return
+        }
+        list.append(MemoryItem(content: content))
+    }
+
+    /// 手动添加一条记忆。
+    func addMemory(_ content: String) {
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var updated = memories
+        addFact(trimmed, to: &updated)
+        memories = updated
+        saveMemories()
+    }
+
+    func removeMemory(_ id: UUID) {
+        memories.removeAll { $0.id == id }
+        saveMemories()
+    }
+
+    func clearMemories() {
+        memories.removeAll()
+        saveMemories()
+    }
+
+    /// 手动从当前会话触发一次记忆提取。
+    func extractMemoryManually() async {
+        await extractMemory()
     }
 
     // MARK: - 上下文压缩
@@ -210,6 +346,17 @@ final class ChatStore: ObservableObject {
     只输出摘要正文，不要解释，不要加“摘要：”之类前缀。控制在 800 字以内。
     """
 
+    private static let memoryExtractPrompt = """
+    你是长期记忆管理器。根据“最近对话”，判断有哪些关于用户的值得长期记住的事实（身份、职业、偏好、习惯、常用技术栈、正在进行的项目、明确表达的需求或约束等）。
+    只提取用户主动透露或明确成立的信息，不要臆测，不要记录助手自己说的话，不要记录一次性的临时问题。
+    输出一个 JSON 字符串数组，每个元素是一条独立、简短、陈述性的事实（中文，20 字以内为佳），例如 ["用户偏好深色主题","用户是一名 iOS 开发者"]。
+    结合“已有记忆”做增量维护：
+    - 新增事实：直接写事实文本；
+    - 更新/覆盖旧事实：用 "=" 开头，后接新事实；
+    - 删除已过时/被否定的旧事实：用 "-" 开头，后接要删除的事实文本。
+    若没有任何值得记住或变更的内容，只输出 []。不要输出 JSON 以外的任何文字。
+    """
+
     // MARK: - 持久化
 
     private static func defaultStoreURL() -> URL {
@@ -220,6 +367,16 @@ final class ChatStore: ObservableObject {
         let folder = base.appendingPathComponent("DSClient", isDirectory: true)
         try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder.appendingPathComponent("threads.json")
+    }
+
+    private static func defaultMemoryURL() -> URL {
+        let manager = FileManager.default
+        let base = (try? manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                     appropriateFor: nil, create: true))
+            ?? manager.temporaryDirectory
+        let folder = base.appendingPathComponent("DSClient", isDirectory: true)
+        try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appendingPathComponent("memories.json")
     }
 
     func save() {
@@ -237,8 +394,24 @@ final class ChatStore: ObservableObject {
         threads = decoded
     }
 
+    private func saveMemories() {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(memories) else { return }
+        try? data.write(to: memoryURL, options: .atomic)
+    }
+
+    private func loadMemories() {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let data = try? Data(contentsOf: memoryURL),
+              let decoded = try? decoder.decode([MemoryItem].self, from: data) else { return }
+        memories = decoded
+    }
+
     private static let systemPrompt = """
     你是 DS Chat，一个运行在 iPad 上的 DeepSeek 助手。回答使用中文，简洁、准确、可执行。
     涉及代码时用 markdown 围栏代码块并标注语言。
+    你会逐步记住关于用户的稳定事实与偏好（见随附的长期记忆），并在相关时自然运用。
     """
 }

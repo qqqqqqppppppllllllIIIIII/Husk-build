@@ -26,6 +26,7 @@ enum DSSettings {
     static let thinkingKey = "ds.thinkingEnabled"
     static let reasoningEffortKey = "ds.reasoningEffort"
     static let contextCompressionKey = "ds.contextCompression"
+    static let memoryKey = "ds.memoryEnabled"
     static let appearanceKey = "ds.appearance"
     static let providerKey = "ds.provider"
 
@@ -38,6 +39,7 @@ enum DSSettings {
     static let defaultAppearance = "system"
     static let defaultProviderID = "deepseek"
     static let defaultContextCompression = true
+    static let defaultMemoryEnabled = true
 
     /// 触发上下文压缩的阈值：未压缩消息数超过此值时，把较早的消息摘要。
     static let compressionTriggerCount = 12
@@ -90,6 +92,12 @@ enum DSSettings {
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: contextCompressionKey) != nil else { return defaultContextCompression }
         return defaults.bool(forKey: contextCompressionKey)
+    }
+
+    static var memoryEnabled: Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: memoryKey) != nil else { return defaultMemoryEnabled }
+        return defaults.bool(forKey: memoryKey)
     }
 
     static var connection: DSConnection {

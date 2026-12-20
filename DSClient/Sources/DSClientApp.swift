@@ -15,6 +15,7 @@ struct DSClientApp: App {
             DSSettings.thinkingKey: DSSettings.defaultThinkingEnabled,
             DSSettings.reasoningEffortKey: DSSettings.defaultReasoningEffort,
             DSSettings.contextCompressionKey: DSSettings.defaultContextCompression,
+            DSSettings.memoryKey: DSSettings.defaultMemoryEnabled,
             DSSettings.appearanceKey: DSSettings.defaultAppearance,
             DSSettings.providerKey: DSSettings.defaultProviderID
         ])
