@@ -41,6 +41,19 @@ struct DeepSeekReply {
     var reasoning: String
 }
 
+/// 模型本体声明的推理能力元数据（来自 GET /models）。
+struct DeepSeekModelInfo: Decodable, Identifiable {
+    struct Effort: Decodable {
+        /// 该模型支持的全部思考强度档位，即 reasoning_effort 可接受的取值（按官方建议顺序）。
+        let supported_levels: [String]
+        /// 开启思考但未指定强度时的默认档位。
+        let default_level: String?
+    }
+    let id: String
+    let name: String?
+    let effort: Effort?
+}
+
 enum DeepSeekClient {
     /// DeepSeek V4 深度思考开关，随请求发送：`"thinking": {"type": "enabled"}`。
     private struct Thinking: Encodable {
@@ -51,8 +64,10 @@ enum DeepSeekClient {
         let model: String
         let messages: [WireMessage]
         let stream: Bool
-        let temperature: Double
+        /// 思考模式下官方忽略 temperature，故不发送；非思考模式才带上。
+        let temperature: Double?
         let thinking: Thinking
+        let reasoning_effort: String?
     }
 
     private struct Chunk: Decodable {
@@ -105,16 +120,53 @@ enum DeepSeekClient {
         if !key.isEmpty {
             request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = try JSONEncoder().encode(
-            RequestBody(
-                model: connection.model,
-                messages: messages,
-                stream: stream,
-                temperature: temperature,
-                thinking: Thinking(type: connection.thinkingEnabled ? "enabled" : "disabled")
-            )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        // 思考开启时省略 temperature、关闭时省略 reasoning_effort，避免发送 null。
+        let body = RequestBody(
+            model: connection.model,
+            messages: messages,
+            stream: stream,
+            temperature: connection.thinkingEnabled ? nil : temperature,
+            thinking: Thinking(type: connection.thinkingEnabled ? "enabled" : "disabled"),
+            reasoning_effort: connection.thinkingEnabled ? connection.reasoningEffort : nil
         )
+        // 手动剔除 nil 字段：Codable 默认会把可选 nil 编码为 null。
+        var object = try encoder.encode(body)
+        if let parsed = try? JSONSerialization.jsonObject(with: object),
+           var dict = parsed as? [String: Any] {
+            dict = dict.filter { !($0.value is NSNull) }
+            object = try JSONSerialization.data(withJSONObject: dict)
+        }
+        request.httpBody = object
         return request
+    }
+
+    /// 拉取模型本体声明的思考强度档位（GET /models → effort.supported_levels）。
+    static func fetchModels(connection: DSConnection) async throws -> [DeepSeekModelInfo] {
+        let raw = connection.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        var base = raw
+        while base.hasSuffix("/") { base.removeLast() }
+        guard let url = URL(string: base + "/models") else { throw DeepSeekError.badBaseURL(raw) }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let key = connection.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !key.isEmpty {
+            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        }
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            throw DeepSeekError.http(status: status, body: text)
+        }
+
+        struct Envelope: Decodable { let data: [DeepSeekModelInfo] }
+        return try JSONDecoder().decode(Envelope.self, from: data).data
     }
 
     /// 流式补全：逐 token 返回 reasoning_content 与 content。

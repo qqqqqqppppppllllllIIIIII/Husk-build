@@ -6,8 +6,15 @@ struct SettingsView: View {
     @AppStorage(DSSettings.modelKey) private var model: String = DSSettings.defaultModel
     @AppStorage(DSSettings.apiKeyKey) private var apiKey: String = ""
     @AppStorage(DSSettings.temperatureKey) private var temperature: Double = DSSettings.defaultTemperature
+    @AppStorage(DSSettings.thinkingKey) private var thinkingEnabled: Bool = DSSettings.defaultThinkingEnabled
+    @AppStorage(DSSettings.reasoningEffortKey) private var reasoningEffort: String = DSSettings.defaultReasoningEffort
     @AppStorage(DSSettings.appearanceKey) private var appearance: String = DSSettings.defaultAppearance
     @AppStorage(DSSettings.providerKey) private var providerID: String = DSSettings.defaultProviderID
+
+    /// 从模型本体（GET /models）拉取的思考强度档位。
+    @State private var effortLevels: [String] = []
+    @State private var effortSource: String = ""
+    @State private var isFetchingEfforts = false
 
     var body: some View {
         NavigationStack {
@@ -24,6 +31,8 @@ struct SettingsView: View {
                             field(title: "Base URL", hint: "https://api.deepseek.com", text: $baseURL, keyboard: .URL)
                             Divider().overlay(Color.gray.opacity(0.2))
                             modelField
+                            Divider().overlay(Color.gray.opacity(0.2))
+                            thinkingField
                             Divider().overlay(Color.gray.opacity(0.2))
                             temperatureField
                         }
@@ -57,7 +66,7 @@ struct SettingsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
-                        Text("请求以 Authorization: Bearer <API Key> 非流式发送到 <Base URL>/chat/completions；pro 模型带 thinking 参数，思考过程（reasoning_content）与答案分开显示。")
+                        Text("请求以 Authorization: Bearer <API Key> 非流式发送到 <Base URL>/chat/completions。思考强度选项直接取自模型本体（GET /models 的 effort.supported_levels），随请求以 reasoning_effort 发送；思考过程（reasoning_content）与答案分开显示。注意：思考模式下 temperature 不生效（官方文档）。")
                             .font(.system(size: 12, weight: .regular, design: .rounded))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,6 +77,8 @@ struct SettingsView: View {
                             model = DSSettings.defaultModel
                             apiKey = ""
                             temperature = DSSettings.defaultTemperature
+                            thinkingEnabled = DSSettings.defaultThinkingEnabled
+                            reasoningEffort = DSSettings.defaultReasoningEffort
                             appearance = DSSettings.defaultAppearance
                             providerID = DSSettings.defaultProviderID
                         } label: {
@@ -166,6 +177,111 @@ struct SettingsView: View {
                 .autocorrectionDisabled()
                 .font(.system(size: 15, weight: .regular, design: .rounded))
                 .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+        }
+    }
+
+    /// 思考强度：开关 + 档位选择（档位直接来自模型本体 /models）。
+    private var thinkingField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("深度思考")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Toggle("", isOn: $thinkingEnabled)
+                    .labelsHidden()
+                    .tint(Color(red: 0.55, green: 0.45, blue: 1.0))
+            }
+
+            if thinkingEnabled {
+                HStack(spacing: 8) {
+                    Text("思考强度")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(.secondary)
+
+                    Spacer(minLength: 0)
+
+                    Menu {
+                        ForEach(effortLevels, id: \.self) { level in
+                            Button {
+                                reasoningEffort = level
+                            } label: {
+                                if level == reasoningEffort {
+                                    Label(effortLabel(level), systemImage: "checkmark")
+                                } else {
+                                    Text(effortLabel(level))
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(effortLabel(reasoningEffort))
+                            Image(systemName: "chevron.up.chevron.down")
+                        }
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color(red: 0.55, green: 0.45, blue: 1.0))
+                    }
+
+                    Button {
+                        Task { await fetchEffortLevels() }
+                    } label: {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    .disabled(isFetchingEfforts)
+                    .opacity(isFetchingEfforts ? 0.5 : 1)
+                }
+
+                Text(effortSource.isEmpty ? "正在读取模型支持的思考强度…" : effortSource)
+                    .font(.system(size: 10.5, weight: .regular, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear { Task { await fetchEffortLevels() } }
+        .onChange(of: model) { _, _ in Task { await fetchEffortLevels() } }
+        .onChange(of: baseURL) { _, _ in Task { await fetchEffortLevels() } }
+        .onChange(of: apiKey) { _, _ in Task { await fetchEffortLevels() } }
+    }
+
+    /// 档位显示名：保留模型本体返回值，附官方映射说明。
+    private func effortLabel(_ level: String) -> String {
+        let mapped: String
+        switch level {
+        case "minimal", "low": mapped = "low"
+        case "medium", "high", "xhigh": mapped = "high"
+        case "max", "ultra": mapped = "max"
+        default: mapped = level
+        }
+        return mapped == level ? level.capitalized : "\(level) → \(mapped)"
+    }
+
+    /// 从模型本体拉取该模型支持的全部思考强度档位。
+    private func fetchEffortLevels() async {
+        isFetchingEfforts = true
+        defer { isFetchingEfforts = false }
+
+        let models = try? await DeepSeekClient.fetchModels(connection: DSSettings.connection)
+        let matched = models?.first { $0.id == model }
+
+        if let levels = matched?.effort?.supported_levels, !levels.isEmpty {
+            effortLevels = levels
+            let defaultLevel = matched?.effort?.default_level
+            effortSource = "来自模型 \(model) 本体：\(levels.joined(separator: " / "))"
+            + (defaultLevel.map { " · 默认 \($0)" } ?? "")
+            // 若当前选择不在模型支持的档位里，纠正为默认档位或第一个。
+            if !levels.contains(reasoningEffort) {
+                if let d = defaultLevel, levels.contains(d) {
+                    reasoningEffort = d
+                } else {
+                    reasoningEffort = levels[0]
+                }
+            }
+        } else {
+            // 拉取失败兜底：使用官方文档 effort 映射表的全集。
+            effortLevels = DSSettings.allEffortLevels
+            effortSource = "未能从 /models 读取（检查网络/API Key），显示官方档位全集；请求仍按所选值发送。"
         }
     }
 

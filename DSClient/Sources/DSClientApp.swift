@@ -12,6 +12,8 @@ struct DSClientApp: App {
             DSSettings.baseURLKey: DSSettings.defaultBaseURL,
             DSSettings.modelKey: DSSettings.defaultModel,
             DSSettings.temperatureKey: DSSettings.defaultTemperature,
+            DSSettings.thinkingKey: DSSettings.defaultThinkingEnabled,
+            DSSettings.reasoningEffortKey: DSSettings.defaultReasoningEffort,
             DSSettings.appearanceKey: DSSettings.defaultAppearance,
             DSSettings.providerKey: DSSettings.defaultProviderID
         ])
