@@ -35,8 +35,9 @@ targets:
     settings:
       base:
         PRODUCT_NAME: IOSDownloader
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.iosdownloader
+        PRODUCT_BUNDLE_IDENTIFIER: com.unofficial.misios
         INFOPLIST_FILE: Sources/Info.plist
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Engine/IOSDownloader-Bridging-Header.h
         HEADER_SEARCH_PATHS:
           - $(SRCROOT)/engine-ffi/include

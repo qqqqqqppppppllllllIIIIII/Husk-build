@@ -21,19 +21,31 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("BitTorrent") {
+                    LabeledContent("状态", value: "首次加种子时启动会话")
+                    LabeledContent("监听", value: "开启（入站 peer）")
+                    LabeledContent("DHT", value: "开启")
+                    LabeledContent("UPnP / LSD", value: "关闭（需要组播权限）")
+                    Text("监听端口由系统随机分配；首次连接局域网 peer 时 iOS 会问「本地网络」权限。"
+                         + "UPnP 与本地发现都是 SSDP 组播，要 Apple 单独批的 multicast entitlement，这里直接关掉。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("后台") {
-                    Text("iOS 不允许第三方 App 长时间后台下载。App 一进后台，系统在几秒到几十秒内挂起进程，"
-                         + "这里的下载会被自动暂停；回到前台后从 .mdm.json 断点续传。")
+                    Text("iOS 不允许第三方 App 长时间后台下载。App 一进后台，系统在几秒到几十秒内挂起进程；"
+                         + "宽限期内引擎会把 HTTP 断点（.mdm.json）与种子 resume 数据写完，然后把一切暂停。"
+                         + "回到前台后点「继续」即续传。")
                         .font(.footnote)
                     Text("要实现真正的后台传输，只能改用系统的 URLSession 后台会话（由系统守护进程代传），"
-                         + "路线见仓库里的可行性报告。")
+                         + "BT 没有对应机制。路线见仓库里的可行性报告。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
                 Section("引擎") {
                     LabeledContent("版本", value: Self.version)
-                    LabeledContent("上游", value: "mis / mdm-engine @43d8fe2")
+                    LabeledContent("上游", value: "mis @43d8fe2（mdm-engine + mdm-torrent）")
                 }
             }
             .navigationTitle("设置")

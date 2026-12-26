@@ -115,7 +115,13 @@ struct TaskRow: View {
                     if item.speed > 0 {
                         Text("· \(byteText(item.speed))/s")
                     }
-                    if item.open > 0 {
+                    if item.isTorrent {
+                        if item.open > 0 {
+                            Text("· \(item.open) peer")
+                        } else if item.peers > 0 {
+                            Text("· 见过 \(item.peers)")
+                        }
+                    } else if item.open > 0 {
                         Text("· \(item.open) 连接")
                     }
                     Spacer()
@@ -143,7 +149,8 @@ struct TaskRow: View {
     private var statusText: String {
         switch item.status {
         case .queued: return "排队中"
-        case .running: return "下载中"
+        case .running: return item.isTorrent ? "下载中（BT）" : "下载中"
+        case .fetching: return "解析元数据"
         case .paused: return "已暂停"
         case .done: return "已完成"
         case .failed: return "失败"

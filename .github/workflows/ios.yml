@@ -10,6 +10,10 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # 最低 iOS：工程（project.yml）与 xcodebuild 都吃这一个值。
+  IOS_DEPLOYMENT_TARGET: "16.0"
+
 jobs:
   build:
     # macos-14/15 都是 Apple Silicon，自带 Xcode；cmake 需要时补装。
@@ -40,6 +44,9 @@ jobs:
           echo "rustc $V"
           awk -v v="$V" 'BEGIN{split(v,a,"."); if (a[1] < 1 || (a[1] == 1 && a[2] < 98)) {print "::error::mis 需要 rustc >= 1.98，当前是 " v; exit 1}}'
 
+      - name: 校验 C ABI 符号对齐（头文件 vs lib.rs）
+        run: ./scripts/check-abi.sh
+
       - name: 装 cmake（aws-lc-sys 从源码编）
         run: command -v cmake >/dev/null || brew install cmake
 
@@ -48,14 +55,22 @@ jobs:
         with:
           workspaces: engine-ffi
 
-      - name: 编 Rust 静态库
+      - name: 编 Rust 静态库（mdm-engine + mdm-torrent）
         run: ./scripts/build-engine.sh
 
       - name: 装 XcodeGen
         run: brew install xcodegen
 
-      - name: 出 .app 并打未签名 .ipa
+      - name: 出 .app（iOS ${{ env.IOS_DEPLOYMENT_TARGET }}）并打未签名 .ipa
         run: ./scripts/build-ipa.sh
+
+      # 构建产物里最小的自证：部署目标、包名、静态库符号。
+      - name: 产物自检
+        run: |
+          APP="build/DerivedData/Build/Products/Release-iphoneos/IOSDownloader.app"
+          plutil -p "$APP/Info.plist" | grep -E 'MinimumOSVersion|CFBundleIdentifier|UIFileSharingEnabled'
+          nm -gU engine-ffi/target/aarch64-apple-ios/release/libmdm_ios.a | grep -c _mdm_engine_ \
+            | xargs -I{} echo "ABI 符号数: {}"
 
       - name: 传产物
         uses: actions/upload-artifact@v4

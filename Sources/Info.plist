@@ -36,5 +36,7 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>BitTorrent 需要与局域网内的 peer 建立连接，并在本地网络发现同好。</string>
 </dict>
 </plist>

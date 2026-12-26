@@ -1,12 +1,12 @@
-
 [package]
 name = "mdm-ios"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "C ABI bridge over mis' download engine (mdm-engine), for an iOS SwiftUI app"
+description = "C ABI bridge over mis' download engine (mdm-engine + mdm-torrent), for an iOS SwiftUI app"
 
 # 自己的 workspace 根：不要被上层目录的 workspace 吸走。
+# [patch.crates-io] 也只在这个根上生效，见文件末尾。
 [workspace]
 
 [lib]
@@ -20,6 +20,11 @@ crate-type = ["staticlib"]
 # （那个特性会从源码编 BoringSSL，需要 CMake/NASM，是 iOS 交叉编译最大的坑）。
 mdm-engine = { git = "https://github.com/CVX579X/mis", rev = "43d8fe2cc204fe30088b70adc07b861133b850fa", default-features = false }
 
+# BT：mis 对 librqbit 的封装（会话、加种子、进度、peer、暂停）。
+# 它用了 fork 版 librqbit 才有的 bind_ip / configure_http_client / peer_filter /
+# set_torrent_limits，所以下面那段 [patch.crates-io] 是 **必需** 的，不是优化。
+mdm-torrent = { git = "https://github.com/CVX579X/mis", rev = "43d8fe2cc204fe30088b70adc07b861133b850fa" }
+
 http = "1"
 url = "2"
 serde = { version = "1", features = ["derive"] }
@@ -27,7 +32,7 @@ serde_json = "1"
 
 # 引擎自己声明的是 tokio features = ["full"]（从 mis 的 workspace 继承），
 # 这里写的是本 crate 需要的最小集合；最终 features 是并集，所以 "full" 仍然生效。
-# 若要真正裁掉 process/signal，只能 fork 引擎（见 README / 报告中的"还缺什么"）。
+# 若要真正裁掉 process/signal，只能 fork 引擎。
 tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
 
 [profile.release]
@@ -35,3 +40,21 @@ lto = true
 codegen-units = 1
 opt-level = "s"
 strip = "debuginfo"
+
+# mis 根 Cargo.toml 里对 librqbit 的 fork 覆盖，原样搬过来。
+# 不搬的后果：cargo 会去 crates.io 拿 9.1.0 原版，mdm-torrent 立刻编不过
+# （它调用的 bind_ip / configure_http_client / peer_filter / set_torrent_limits
+#  都是 fork 加的）。
+[patch.crates-io]
+librqbit = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-bencode = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-buffers = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-clone-to-owned = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-core = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-dht = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-lsd = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-peer-protocol = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-sha1-wrapper = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-tracker-comms = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-upnp = { git = "https://github.com/anefzaoui/rqbit.git", rev = "c99ca4b4602e586437912bc9adecbe1111f1ee25" }
+librqbit-utp = { git = "https://github.com/ikatson/librqbit-utp.git", rev = "06e1c53c8df6edb2830d6aab64a6d4bed8479908" }
