@@ -1,0 +1,7 @@
+# 固定工具链，让 `cargo` 自动装 iOS target。
+# mis 上游要求 rust-version >= 1.98（edition 2024），这里跟随 stable；
+# 如果 runner 的 stable 落后，.github/workflows/ios.yml 的版本检查会先报错。
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+targets = ["aarch64-apple-ios"]

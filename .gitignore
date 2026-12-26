@@ -1,0 +1,16 @@
+# Rust
+engine-ffi/target/
+**/*.rs.bk
+
+# XcodeGen 生成的工程（project.yml 才是源）
+IOSDownloader.xcodeproj/
+build/
+DerivedData/
+
+# 产物
+*.ipa
+*.dSYM
+*.xcarchive
+
+# 系统
+.DS_Store

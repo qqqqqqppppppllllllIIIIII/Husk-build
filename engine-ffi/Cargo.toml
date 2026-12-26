@@ -1,0 +1,37 @@
+
+[package]
+name = "mdm-ios"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "C ABI bridge over mis' download engine (mdm-engine), for an iOS SwiftUI app"
+
+# 自己的 workspace 根：不要被上层目录的 workspace 吸走。
+[workspace]
+
+[lib]
+name = "mdm_ios"
+# staticlib: 被 Swift 直接静态链接进 .app。cdylib 在 iOS 上不能动态加载第三方 dylib。
+crate-type = ["staticlib"]
+
+[dependencies]
+# mis 上游，只读引用：pin 到具体 commit。
+# default-features = false 关掉 "browser-connection"，也就关掉 wreq/BoringSSL
+# （那个特性会从源码编 BoringSSL，需要 CMake/NASM，是 iOS 交叉编译最大的坑）。
+mdm-engine = { git = "https://github.com/CVX579X/mis", rev = "43d8fe2cc204fe30088b70adc07b861133b850fa", default-features = false }
+
+http = "1"
+url = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# 引擎自己声明的是 tokio features = ["full"]（从 mis 的 workspace 继承），
+# 这里写的是本 crate 需要的最小集合；最终 features 是并集，所以 "full" 仍然生效。
+# 若要真正裁掉 process/signal，只能 fork 引擎（见 README / 报告中的"还缺什么"）。
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = "debuginfo"

@@ -1,0 +1,49 @@
+# XcodeGen 描述文件：xcodegen generate → IOSDownloader.xcodeproj
+# 用生成式工程的原因：pbxproj 手写不可审阅，改一行构建设置要好几十行 diff。
+# CI 上 `brew install xcodegen` 之后 generate，本地同样。
+name: IOSDownloader
+
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Swift 6 的严格并发会揪住 OpaquePointer 跨线程；这一轮不处理，明确关掉。
+    SWIFT_STRICT_CONCURRENCY: minimal
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  IOSDownloader:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - "Info.plist"
+    dependencies:
+      # 静态库里的 Rust 依赖要的框架：
+      #   Security / CoreFoundation ← rustls-platform-verifier（iOS 的系统信任链）
+      # 其余由 Swift 侧（Foundation/UIKit/SwiftUI）自带到。
+      - sdk: Security.framework
+      - sdk: CoreFoundation.framework
+    settings:
+      base:
+        PRODUCT_NAME: IOSDownloader
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.iosdownloader
+        INFOPLIST_FILE: Sources/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Engine/IOSDownloader-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/engine-ffi/include
+        # 由 scripts/build-engine.sh 产出：libmdm_ios.a
+        LIBRARY_SEARCH_PATHS:
+          - $(SRCROOT)/engine-ffi/target/aarch64-apple-ios/release
+        OTHER_LDFLAGS:
+          - -lmdm_ios
+          # QuickJS（rquickjs，PAC 脚本）与 aws-lc 都是 C/C++ 产物
+          - -lc++

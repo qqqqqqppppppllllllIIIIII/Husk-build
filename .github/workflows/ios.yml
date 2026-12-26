@@ -1,0 +1,66 @@
+name: ios
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # macos-14/15 都是 Apple Silicon，自带 Xcode；cmake 需要时补装。
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 Rust 与 iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: 环境自检
+        run: |
+          set -x
+          rustc --version
+          cargo --version
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          cmake --version || true
+
+      # 上游 mis 的引擎要 rust-version = 1.98（edition 2024）。runner 的 stable 太旧时，
+      # 依赖解析就会失败——这一步提前给出可读的错误，而不是一堆编译错误。
+      - name: 检查 Rust 版本是否够
+        run: |
+          V=$(rustc --version | awk '{print $2}')
+          echo "rustc $V"
+          awk -v v="$V" 'BEGIN{split(v,a,"."); if (a[1] < 1 || (a[1] == 1 && a[2] < 98)) {print "::error::mis 需要 rustc >= 1.98，当前是 " v; exit 1}}'
+
+      - name: 装 cmake（aws-lc-sys 从源码编）
+        run: command -v cmake >/dev/null || brew install cmake
+
+      - name: 缓存 cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine-ffi
+
+      - name: 编 Rust 静态库
+        run: ./scripts/build-engine.sh
+
+      - name: 装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 出 .app 并打未签名 .ipa
+        run: ./scripts/build-ipa.sh
+
+      - name: 传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: IOSDownloader-unsigned-ipa
+          path: build/*.ipa
+          if-no-files-found: error
+          retention-days: 14
