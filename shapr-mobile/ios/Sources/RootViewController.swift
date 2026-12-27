@@ -7,6 +7,7 @@ import WebKit
 final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, UIDocumentPickerDelegate {
     private var webView: WKWebView!
     private var bridge: ScriptBridge!
+    private var offlineRulesInstalled = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,7 +28,27 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
             forMainFrameOnly: true
         ))
 
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        // 再上一道锁：http(s) 一律 block，页面里就算有外链也出不去网。
+        // 规则要在 WKWebView 初始化前挂上（configuration 在 init 时被拷贝）。
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "husk-offline",
+            encodedContentRuleList: Self.blockRemoteRules
+        ) { [configuration] list, error in
+            if let list {
+                configuration.userContentController.add(list)
+                NSLog("[shapr] offline rules installed")
+            } else {
+                NSLog("[shapr] offline rules failed: %@", error?.localizedDescription ?? "-")
+            }
+            DispatchQueue.main.async {
+                self.offlineRulesInstalled = list != nil
+                self.setupWebView(configuration)
+            }
+        }
+    }
+
+    private func setupWebView(_ configuration: WKWebViewConfiguration) {
+        let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
         webView.backgroundColor = Palette.background
         webView.scrollView.backgroundColor = Palette.background
@@ -46,23 +67,8 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
+        self.webView = webView
 
-        // 再上一道锁：http(s) 一律 block，页面里就算有外链也出不去网。
-        WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "husk-offline",
-            encodedContentRuleList: Self.blockRemoteRules
-        ) { [configuration] list, error in
-            if let list {
-                configuration.userContentController.add(list)
-                NSLog("[shapr] offline rules installed")
-            } else {
-                NSLog("[shapr] offline rules failed: %@", error?.localizedDescription ?? "-")
-            }
-            DispatchQueue.main.async { self.loadShell() }
-        }
-    }
-
-    private func loadShell() {
         var components = URLComponents()
         components.scheme = BundleSchemeHandler.scheme
         components.host = BundleSchemeHandler.host
@@ -108,13 +114,24 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
         webView.evaluateJavaScript(js) { [weak self] result, error in
             let json = (result as? String) ?? ""
             if json.contains("\"ok\":true") || attempt >= 12 {
-                NSLog("[shapr] probe %@", json.isEmpty ? (error?.localizedDescription ?? "nil") : json)
+                let text = json.isEmpty ? (error?.localizedDescription ?? "nil") : json
+                NSLog("[shapr] probe %@", text)
+                self?.writeProbe(json, ok: json.contains("\"ok\":true"))
                 return
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 self?.probe(webView, attempt: attempt + 1)
             }
         }
+    }
+
+    /// 落一份状态文件，CI 直接读，不依赖模拟器统一日志（慢且偶尔收不到）。
+    private func writeProbe(_ json: String, ok: Bool) {
+        let body = "{\"ok\":\(ok),\"offlineRules\":\(offlineRulesInstalled),"
+            + "\"js\":\(json.isEmpty ? "null" : json)}"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("probe.json")
+        try? Data(body.utf8).write(to: url, options: .atomic)
+        NSLog("[shapr] probe.json %@", body)
     }
 
     // MARK: - 打开工程 JSON（等价安卓 onShowFileChooser）

@@ -52,21 +52,25 @@ xcrun simctl bootstatus "$UDID" -b
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl launch "$UDID" "$BUNDLE_ID"
 
-echo "== 等 15s 让 wasm 初始化 =="
-sleep 15
+echo "== 等 12s 让 wasm 初始化 =="
+sleep 12
 xcrun simctl io "$UDID" screenshot "$OUT_DIR/smoke.png" >/dev/null 2>&1 || true
 ls -l "$OUT_DIR/smoke.png" 2>/dev/null || echo "截图失败"
 
-LOG="$OUT_DIR/smoke.log"
-xcrun simctl spawn "$UDID" log show --last 3m --style compact \
-  --predicate 'process == "ShaprClone"' 2>/dev/null | grep -F '[shapr]' > "$LOG" || true
-echo "== 壳日志 =="
-cat "$LOG" || true
+# 探针文件比模拟器统一日志可靠：日志在慢实例上会收不到。
+CONTAINER=$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data 2>/dev/null || true)
+if [ -n "$CONTAINER" ] && [ -f "$CONTAINER/tmp/probe.json" ]; then
+  cp "$CONTAINER/tmp/probe.json" "$OUT_DIR/probe.json"
+fi
+echo "== 壳探针 =="
+cat "$OUT_DIR/probe.json" 2>/dev/null || echo "(没有 probe.json)"
 
 fail=0
-grep -q 'loaded shapr://local/index.html' "$LOG" || { echo "未确认离线加载 index.html"; fail=1; }
-grep -q '"ok":true' "$LOG" || { echo "web 应用未完全就绪（canvas / 保存桥 / 打开桥 / huskNative）"; fail=1; }
-grep -q 'offline rules installed' "$LOG" || { echo "http(s) 阻断规则未生效"; fail=1; }
+test -f "$OUT_DIR/probe.json" || { echo "app 没有写出 probe.json（页面没加载）"; fail=1; }
+grep -q '"ok":true' "$OUT_DIR/probe.json" 2>/dev/null ||
+  { echo "web 应用未完全就绪（canvas / 保存桥 / 打开桥 / huskNative）"; fail=1; }
+grep -q '"offlineRules":true' "$OUT_DIR/probe.json" 2>/dev/null ||
+  { echo "http(s) 阻断规则未生效"; fail=1; }
 
 if [ "$fail" != "0" ]; then
   echo "冒烟测试失败" >&2

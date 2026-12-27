@@ -126,7 +126,7 @@ jobs:
           name: shapr-clone-ios-smoke
           path: |
             ${{ runner.temp }}/sim/smoke.png
-            ${{ runner.temp }}/sim/smoke.log
+            ${{ runner.temp }}/sim/probe.json
             ${{ runner.temp }}/smoke.log
           if-no-files-found: ignore
           overwrite: true
