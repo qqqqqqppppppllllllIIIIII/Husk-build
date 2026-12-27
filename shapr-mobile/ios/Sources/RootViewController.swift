@@ -7,7 +7,6 @@ import WebKit
 final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, UIDocumentPickerDelegate {
     private var webView: WKWebView!
     private var bridge: ScriptBridge!
-    private var openPanelHandler: (([URL]?) -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -21,6 +20,7 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
         bridge = ScriptBridge()
         bridge.owner = self
         configuration.userContentController.add(bridge, name: ScriptBridge.handlerName)
+        configuration.userContentController.add(bridge, name: ScriptBridge.openHandlerName)
         configuration.userContentController.addUserScript(WKUserScript(
             source: Self.shellStyleScript,
             injectionTime: .atDocumentEnd,
@@ -82,7 +82,8 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
             "JSON.stringify({title:document.title,"
             + "canvases:document.querySelectorAll('canvas').length,"
             + "bridge:typeof window.__huskSaveResult,"
-            + "handler:!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.huskNative)})"
+            + "handler:!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.huskNative),"
+            + "open:typeof window.__huskOpenFile})"
         ) { result, error in
             if let error {
                 NSLog("[shapr] probe failed: %@", error.localizedDescription)
@@ -95,16 +96,11 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
     }
 
     // MARK: - 打开工程 JSON（等价安卓 onShowFileChooser）
+    //
+    // WKWebView 的 runOpenPanelWithParameters 要 iOS 18.4+，所以在注入脚本里把「打开」按钮
+    // 截住改走 huskOpen 消息，选完文件再把 File 塞回页面的 <input type=file>，老的 iOS 也能用。
 
-    func webView(
-        _ webView: WKWebView,
-        runOpenPanelWith parameters: WKOpenPanelParameters,
-        initiatedByFrame frame: WKFrameInfo,
-        completionHandler: @escaping ([URL]?) -> Void
-    ) {
-        openPanelHandler?(nil)
-        openPanelHandler = completionHandler
-
+    fileprivate func handleOpenPanel() {
         let picker = UIDocumentPickerViewController(
             forOpeningContentTypes: [UTType.json, UTType.data],
             asCopy: true
@@ -115,15 +111,20 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        let handler = openPanelHandler
-        openPanelHandler = nil
-        handler?(urls.isEmpty ? nil : urls)
-    }
-
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        let handler = openPanelHandler
-        openPanelHandler = nil
-        handler?(nil)
+        guard let url = urls.first else { return }
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            do {
+                let data = try Data(contentsOf: url)
+                let base64 = data.base64EncodedString()
+                let js = "window.__huskOpenFile && window.__huskOpenFile("
+                    + "\(Self.jsString(url.lastPathComponent)),\(Self.jsString(base64)));"
+                DispatchQueue.main.async {
+                    self.webView.evaluateJavaScript(js, completionHandler: nil)
+                }
+            } catch {
+                NSLog("[shapr] open project failed: %@", error.localizedDescription)
+            }
+        }
     }
 
     // MARK: - 保存桥
@@ -217,7 +218,8 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
         present(activity, animated: true)
     }
 
-    /// 原生 App 手感：禁掉长按放大镜/文本选择与双击缩放。
+    /// 原生 App 手感：禁掉长按放大镜/文本选择与双击缩放；
+    /// 并把「打开」按钮接到原生文件选择器（runOpenPanelWithParameters 要 iOS 18.4+）。
     private static let shellStyleScript = """
     (function () {
       var style = document.createElement('style');
@@ -225,6 +227,31 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
         'input{-webkit-user-select:text;user-select:text;}';
       document.head.appendChild(style);
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+
+      window.__huskOpenFile = function (name, base64) {
+        var bin = atob(base64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var input = document.getElementById('file-input');
+        if (!input) return;
+        var transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], name, { type: 'application/json' }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+
+      document.addEventListener('click', function (e) {
+        var node = e.target;
+        while (node && node !== document) {
+          if (node.id === 'btn-open') {
+            e.preventDefault();
+            e.stopPropagation();
+            try { window.webkit.messageHandlers.huskOpen.postMessage({}); } catch (err) {}
+            return;
+          }
+          node = node.parentNode;
+        }
+      }, true);
     })();
     """
 }
@@ -242,6 +269,7 @@ private enum SaveError: LocalizedError {
 /// WKScriptMessageHandler 会强引用 handler，用弱引用的中转避免和控制器成环。
 final class ScriptBridge: NSObject, WKScriptMessageHandler {
     static let handlerName = "huskNative"
+    static let openHandlerName = "huskOpen"
 
     weak var owner: RootViewController?
 
@@ -249,6 +277,10 @@ final class ScriptBridge: NSObject, WKScriptMessageHandler {
         _ userContentController: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
+        if message.name == Self.openHandlerName {
+            owner?.handleOpenPanel()
+            return
+        }
         guard message.name == Self.handlerName else { return }
         guard
             let body = message.body as? [String: Any],
