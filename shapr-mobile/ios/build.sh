@@ -15,7 +15,7 @@ APP="$OUT_DIR/$APP_NAME.app"
 IPA="$OUT_DIR/shapr-clone-ios-unsigned.ipa"
 
 if [ ! -f "$WEB_SRC/index.html" ] || [ ! -d "$WEB_SRC/assets" ]; then
-  echo "缺少 web 构建产物：$WEB_SRC（需要先跑 vite build 并把 dist 拷到 shapr-mobile/web）" >&2
+  echo "缺少 web 构建产物：${WEB_SRC}（需要先跑 vite build 并把 dist 拷到 shapr-mobile/web）" >&2
   exit 1
 fi
 
@@ -23,7 +23,7 @@ echo "== 清理 =="
 rm -rf "$APP" "$OUT_DIR/Payload" "$IPA"
 mkdir -p "$APP"
 
-echo "== swiftc 编译（$SDK_NAME / $TARGET）=="
+echo "== swiftc 编译（${SDK_NAME} / ${TARGET}）=="
 xcrun --sdk "$SDK_NAME" swiftc \
   -parse-as-library \
   -sdk "$(xcrun --sdk "$SDK_NAME" --show-sdk-path)" \
@@ -44,7 +44,7 @@ rm -rf "$APP/web/.DS_Store"
 
 # 资源必须与源码目录逐字节一致，防止打包漏文件。
 if ! diff -r "$WEB_SRC" "$APP/web" >/dev/null; then
-  echo "bundle 内 web 资源与 $WEB_SRC 不一致" >&2
+  echo "bundle 内 web 资源与 ${WEB_SRC} 不一致" >&2
   diff -r "$WEB_SRC" "$APP/web" >&2 || true
   exit 1
 fi
