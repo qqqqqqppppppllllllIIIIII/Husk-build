@@ -57,6 +57,7 @@ struct HintBar: View {
 
 // MARK: - 左侧工具
 
+@MainActor
 struct ToolColumn: View {
   @EnvironmentObject private var model: DocumentModel
 
@@ -85,6 +86,7 @@ struct ToolColumn: View {
   }
 }
 
+@MainActor
 struct FlyoutPanel: View {
   @EnvironmentObject private var model: DocumentModel
   let tool: DocumentModel.Tool
@@ -137,6 +139,7 @@ struct FlyoutPanel: View {
 
 // MARK: - 撤销 / 重做
 
+@MainActor
 struct UndoRedoCluster: View {
   @EnvironmentObject private var model: DocumentModel
 
@@ -212,6 +215,7 @@ struct AxisGizmo: View {
 
 // MARK: - 视图方块（07 §5.5）
 
+@MainActor
 struct ViewCube: View {
   @EnvironmentObject private var model: DocumentModel
 
@@ -259,6 +263,7 @@ struct ViewCube: View {
 
 // MARK: - 右侧栏
 
+@MainActor
 struct RightRail: View {
   @EnvironmentObject private var model: DocumentModel
 

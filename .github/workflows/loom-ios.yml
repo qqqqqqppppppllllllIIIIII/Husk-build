@@ -2,7 +2,7 @@ name: Loom iOS
 
 on:
   push:
-    branches: [loom-m0]
+    branches: [loom-m0, loom-*]
     paths:
       - "Loom/**"
       - ".github/workflows/loom-ios.yml"
@@ -10,7 +10,7 @@ on:
 
 concurrency:
   group: loom-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   OCCT_VERSION: "7.9.1"

@@ -1,5 +1,6 @@
 import SwiftUI
 
+@MainActor
 struct WorkbenchView: View {
   @EnvironmentObject private var model: DocumentModel
 

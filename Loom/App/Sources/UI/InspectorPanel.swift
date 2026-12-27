@@ -2,6 +2,7 @@ import SwiftUI
 import simd
 
 /// 右侧检查器 336 pt：材料 / 环境 / 相机 三 Tab（07 §6）
+@MainActor
 struct InspectorPanel: View {
   @EnvironmentObject private var model: DocumentModel
 
