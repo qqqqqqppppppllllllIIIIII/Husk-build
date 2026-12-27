@@ -1,0 +1,170 @@
+name: Loom iOS
+
+on:
+  push:
+    branches: [loom-m0]
+    paths:
+      - "Loom/**"
+      - ".github/workflows/loom-ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: loom-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OCCT_VERSION: "7.9.1"
+  MIN_IOS: "17.0"
+
+jobs:
+  # 快速回路：宿主机构建 C++ 内核 + 几何断言（不需要 macOS）
+  kernel-host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 OCCT / CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ ninja-build \
+            libocct-foundation-dev libocct-modeling-algorithms-dev \
+            libocct-modeling-data-dev libocct-data-exchange-dev libocct-ocaf-dev
+
+      - name: 配置内核
+        run: cmake -S Loom/Core -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: 编译内核
+        run: cmake --build build --parallel
+
+      - name: 几何断言
+        run: ctest --test-dir build --output-on-failure
+
+  # OCCT 7.9 静态库：真机 arm64 + 模拟器 arm64
+  occt:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk: iphoneos
+            name: device
+          - sdk: iphonesimulator
+            name: simulator
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 缓存 OCCT ${{ matrix.name }}
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: Loom/ThirdParty/occt-${{ matrix.name }}
+          key: occt-${{ env.OCCT_VERSION }}-${{ matrix.sdk }}-${{ hashFiles('Loom/ThirdParty/OCCT/build-occt-ios.sh') }}
+
+      - name: 编译 OCCT（${{ matrix.name }}）
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "Loom/ThirdParty/occt-${{ matrix.name }}"
+          chmod +x Loom/ThirdParty/OCCT/build-occt-ios.sh
+          Loom/ThirdParty/OCCT/build-occt-ios.sh "${{ matrix.sdk }}" "Loom/ThirdParty/occt-${{ matrix.name }}"
+
+      - name: 校验产物
+        run: |
+          ls -la "Loom/ThirdParty/occt-${{ matrix.name }}/lib"
+          lipo -info "Loom/ThirdParty/occt-${{ matrix.name }}/lib/libocct.a"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: occt-${{ matrix.name }}
+          path: Loom/ThirdParty/occt-${{ matrix.name }}
+          retention-days: 5
+
+  # 组装 xcframework + 编译 App + 跑测试 + 出未签名 ipa
+  app:
+    needs: occt
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: occt-device
+          path: Loom/ThirdParty/occt-device
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: occt-simulator
+          path: Loom/ThirdParty/occt-simulator
+
+      - name: 生成 occt.xcframework
+        run: |
+          set -euo pipefail
+          cd Loom/ThirdParty
+          xcodebuild -create-xcframework \
+            -library occt-device/lib/libocct.a -headers occt-device/include \
+            -library occt-simulator/lib/libocct.a -headers occt-simulator/include \
+            -output occt/occt.xcframework
+          cp -R occt-device/include occt/include
+          du -sh occt/occt.xcframework occt/include
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: |
+          cd Loom
+          xcodegen generate --spec project.yml
+          ls -la Loom.xcodeproj
+
+      - name: 编译（模拟器）
+        run: |
+          set -o pipefail
+          cd Loom
+          xcodebuild -project Loom.xcodeproj -scheme Loom -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee /tmp/loom-sim.log | tail -40
+
+      - name: 单元测试（模拟器）
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPad')), ''))")
+          if [ -z "$UDID" ]; then
+            echo "找不到可用的 iPad 模拟器"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "使用模拟器 $UDID"
+          cd Loom
+          xcodebuild test -project Loom.xcodeproj -scheme Loom -configuration Debug \
+            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee /tmp/loom-test.log | tail -60
+
+      - name: 编译（真机，未签名）并打包
+        run: |
+          set -euo pipefail
+          cd Loom
+          xcodebuild -project Loom.xcodeproj -scheme Loom -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="$PWD/build/device" \
+            build 2>&1 | tee /tmp/loom-device.log | tail -30
+          mkdir -p Payload
+          cp -R build/device/Loom.app Payload/
+          zip -qry Loom-unsigned.ipa Payload
+          ls -la Loom-unsigned.ipa
+          shasum -a 256 Loom-unsigned.ipa
+          lipo -info Payload/Loom.app/Loom
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Loom-unsigned-ipa
+          path: Loom/Loom-unsigned.ipa
+          retention-days: 14
+
+      - name: 失败时输出日志
+        if: failure()
+        run: |
+          for f in /tmp/loom-sim.log /tmp/loom-test.log /tmp/loom-device.log; do
+            if [ -f "$f" ]; then echo "===== $f"; tail -200 "$f"; fi
+          done

@@ -1,0 +1,12 @@
+# 构建产物
+ThirdParty/.build/
+ThirdParty/occt/
+ThirdParty/occt-device/
+ThirdParty/occt-simulator/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+build/
+Payload/
+*.ipa
+DerivedData/
+.DS_Store

@@ -1,0 +1,89 @@
+name: Loom
+options:
+  bundleIdPrefix: com.loomcad
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++17"
+    CLANG_CXX_LIBRARY: "libc++"
+    GCC_ENABLE_CPP_EXCEPTIONS: YES
+    GCC_ENABLE_CPP_RTTI: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    ENABLE_BITCODE: NO
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+    GCC_OPTIMIZATION_LEVEL: "0"
+  configs:
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      GCC_OPTIMIZATION_LEVEL: "s"
+
+targets:
+  Loom:
+    type: application
+    platform: iOS
+    sources:
+      - path: Core/src
+      - path: Core/bridge
+      - path: App/Sources
+    settings:
+      base:
+        INFOPLIST_FILE: App/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.loomcad.loom
+        PRODUCT_NAME: Loom
+        TARGETED_DEVICE_FAMILY: "2"
+        SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Loom-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/Core/include"
+          - "$(SRCROOT)/Core/bridge"
+          - "$(SRCROOT)/ThirdParty/occt/include/opencascade"
+        OTHER_LDFLAGS:
+          - "-lc++"
+          - "-lz"
+        MTL_FAST_MATH: YES
+        CLANG_WARN_DOCUMENTATION_COMMENTS: NO
+    dependencies:
+      - framework: ThirdParty/occt/occt.xcframework
+        embed: false
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: UIKit.framework
+      - sdk: Foundation.framework
+
+  LoomTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: App/Tests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.loomcad.loom.tests
+        SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Loom-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/Core/include"
+          - "$(SRCROOT)/Core/bridge"
+          - "$(SRCROOT)/ThirdParty/occt/include/opencascade"
+        OTHER_LDFLAGS:
+          - "-lc++"
+          - "-lz"
+    dependencies:
+      - target: Loom
+
+schemes:
+  Loom:
+    build:
+      targets:
+        Loom: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - LoomTests
