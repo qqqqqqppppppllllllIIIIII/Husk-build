@@ -269,7 +269,7 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
       style.textContent = 'html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}' +
         'input{-webkit-user-select:text;user-select:text;}';
       document.head.appendChild(style);
-      document.title = '3dload';
+      document.title = '3D load';
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
 
       window.__huskOpenFile = function (name, base64) {
