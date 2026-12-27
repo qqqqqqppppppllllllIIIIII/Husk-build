@@ -4,103 +4,284 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Shapr Clone</title>
-    <script type="module" crossorigin src="./assets/index-D1lQ50OC.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D5fNLo1D.css">
+    <script type="module" crossorigin src="./assets/index-3h0QLety.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-LdArRQCh.css">
   </head>
   <body>
     <div id="viewport"></div>
 
-    <div id="hud-value" class="hud-value hidden">
-      <span id="hud-label" class="hud-label">高度</span>
-      <input id="hud-input" class="hud-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" />
-      <span class="hud-unit" id="hud-unit">mm</span>
+    <div id="top-center" class="top-center">
+      <div class="project-pill">
+        <span class="project-home" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 10.4 12 4l8 6.4V20h-6v-5.6h-4V20H4V10.4Z" /></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">未命名设计</span>
+        </span>
+        <span class="project-more" aria-hidden="true">⋯</span>
+      </div>
+
+      <div id="tool-chip" class="tool-chip hidden">
+        <span class="tool-chip-play" aria-hidden="true">▶</span>
+        <span id="tool-chip-label" class="tool-chip-label">矩形</span>
+        <kbd id="tool-chip-key" class="kbd">R</kbd>
+        <span class="tool-chip-caret" aria-hidden="true">⌃</span>
+      </div>
+
+      <div id="hud-value" class="hud-value hidden">
+        <span id="hud-label" class="hud-label">偏移</span>
+        <span class="hud-field">
+          <input id="hud-input" class="hud-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" />
+          <span id="hud-unit" class="hud-unit">mm</span>
+        </span>
+        <span class="hud-enter" aria-hidden="true">⏎</span>
+      </div>
+    </div>
+
+    <div class="file-cluster">
+      <button id="btn-open" class="icon-btn" title="打开工程 JSON" aria-label="打开工程">
+        <svg viewBox="0 0 24 24"><path d="M3.5 7.5h6l1.6 2h9.4v9.5h-17z" /><path d="M3.5 7.5V4.5h5.4l1.6 2h6" /></svg>
+      </button>
+      <button id="btn-save" class="icon-btn" title="保存工程 JSON" aria-label="保存工程">
+        <svg viewBox="0 0 24 24"><path d="M5 4.5h11l3 3v12H5z" /><path d="M8.5 4.5v5.5h7V4.5M8.5 19.5V14h7v5.5" /></svg>
+      </button>
+      <button id="btn-export" class="icon-btn wide" title="导出 STL">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11" /><path d="M8.4 7.6 12 4l3.6 3.6" /><path d="M4.5 15.5v3.5h15v-3.5" /></svg>
+        <span>STL</span>
+      </button>
+      <input id="file-input" type="file" accept=".json,application/json" hidden />
+    </div>
+
+    <aside class="toolbar" aria-label="建模工具">
+      <button id="tool-select" class="tool" data-tool="select" data-tip="选择 · V" aria-label="选择">
+        <svg viewBox="0 0 24 24" class="solid"><path d="M5.4 3.4 19 12.1l-6.2 1.3-2.6 6.4L5.4 3.4Z" /></svg>
+        <span class="tname">选择</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button id="tool-line" class="tool" data-tool="line" data-tip="直线 · L" aria-label="直线">
+        <svg viewBox="0 0 24 24"><path d="M6.2 17.8 17.8 6.2" /><circle cx="5.2" cy="18.8" r="1.5" /><circle cx="18.8" cy="5.2" r="1.5" /></svg>
+        <span class="tname">直线</span>
+      </button>
+      <button id="tool-rect" class="tool" data-tool="rect" data-tip="矩形 · R" aria-label="矩形">
+        <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.2" /></svg>
+        <span class="tname">矩形</span>
+      </button>
+      <button id="tool-circle" class="tool" data-tool="circle" data-tip="圆 · C" aria-label="圆">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" /><circle cx="12" cy="12" r="1" class="solid" /></svg>
+        <span class="tname">圆</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button id="tool-plane" class="tool" data-tool="plane" data-tip="草图平面 · B" aria-label="草图平面">
+        <svg viewBox="0 0 24 24"><path d="M3.5 15.4 12 9.9l8.5 5.5L12 20.9 3.5 15.4Z" /><path d="M12 9.9V3.6" /><path d="M9.4 6.2 12 3.6l2.6 2.6" /></svg>
+        <span class="tname">草图平面</span>
+      </button>
+      <button id="tool-extrude" class="tool" data-tool="extrude" data-tip="拉伸 · E" aria-label="拉伸">
+        <svg viewBox="0 0 24 24"><path d="M4.4 15.2 12 19.4l7.6-4.2V7.4L12 3.2 4.4 7.4v7.8Z" /><path d="M4.4 7.4 12 11.6l7.6-4.2M12 11.6v7.8" /><path d="M18.6 5.4V1.8" /></svg>
+        <span class="tname">拉伸</span>
+      </button>
+      <button id="tool-pushpull" class="tool" data-tool="pushpull" data-tip="推拉面 · P" aria-label="推拉面">
+        <svg viewBox="0 0 24 24"><path d="M3.6 16.2 12 20.8l8.4-4.6L12 11.6 3.6 16.2Z" /><path d="M12 10.6V3.2" /><path d="M9.2 6 12 3.2 14.8 6" /><path d="M12 11.6v3.6" /></svg>
+        <span class="tname">推拉面</span>
+      </button>
+      <button id="tool-chamfer" class="tool" data-tool="chamfer" data-tip="倒角 · K" aria-label="倒角">
+        <svg viewBox="0 0 24 24"><path d="M4.5 20.5V4.5h16" /><path d="M4.5 13.8 10.7 20h9.8" /></svg>
+        <span class="tname">倒角</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button id="tool-delete" class="tool" data-tool="delete" data-tip="删除实体 · Del" aria-label="删除">
+        <svg viewBox="0 0 24 24"><path d="M5 7h14" /><path d="M9.5 7V4.8h5V7" /><path d="M6.8 7l1 12.2h8.4L17.2 7" /></svg>
+        <span class="tname">删除</span>
+      </button>
+    </aside>
+
+    <div class="bottom-dock">
+      <button id="tool-undo" class="circle-btn" data-tip="撤销 · ⌘Z" aria-label="撤销">
+        <svg viewBox="0 0 24 24"><path d="M9.2 7 4.7 11.5 9.2 16" /><path d="M4.7 11.5h9.1a5 5 0 0 1 0 10" /></svg>
+      </button>
+      <button id="tool-redo" class="circle-btn" data-tip="重做 · ⇧⌘Z" aria-label="重做">
+        <svg viewBox="0 0 24 24"><path d="M14.8 7l4.5 4.5L14.8 16" /><path d="M19.3 11.5h-9.1a5 5 0 0 0 0 10" /></svg>
+      </button>
+    </div>
+
+    <div class="axis-gizmo" aria-hidden="true">
+      <svg viewBox="0 0 66 60">
+        <line class="ax-z" x1="33" y1="34" x2="33" y2="10" />
+        <line class="ax-y" x1="33" y1="34" x2="54" y2="46" />
+        <line class="ax-x" x1="33" y1="34" x2="12" y2="46" />
+        <text class="ax-label" x="33" y="8">上</text>
+        <text class="ax-label" x="56" y="52">右</text>
+        <text class="ax-label" x="4" y="52">后</text>
+      </svg>
+    </div>
+
+    <div class="rail-right">
+      <div class="rail-btn rail-unit" data-tip="单位：毫米">
+        <span class="rail-unit-top">1</span>
+        <span class="rail-unit-label">毫米</span>
+      </div>
+      <div class="rail-sep"></div>
+      <button id="rail-layers" class="rail-btn" data-tip="项目 / 图层" aria-label="项目与图层">
+        <svg viewBox="0 0 24 24"><path d="M3.6 16.4 12 20.8l8.4-4.4L12 12 3.6 16.4Z" /><path d="M3.6 16.4V9.2L12 4.8l8.4 4.4v7.2" /></svg>
+      </button>
+      <button id="rail-materials" class="rail-btn" data-tip="材料 / 环境" aria-label="材料与环境">
+        <svg viewBox="0 0 24 24"><path d="M12 3.6c3.6 4.2 5.6 7 5.6 9.6a5.6 5.6 0 0 1-11.2 0c0-2.6 2-5.4 5.6-9.6Z" /></svg>
+      </button>
+      <button id="rail-camera" class="rail-btn" data-tip="相机" aria-label="相机">
+        <svg viewBox="0 0 24 24"><path d="M3.6 8.4h3.2l1.4-2h7.6l1.4 2h3.2v10.2H3.6z" /><circle cx="12" cy="13.2" r="3.2" /></svg>
+      </button>
+    </div>
+
+    <aside id="asset-panel" class="asset-panel hidden" aria-label="材料与环境">
+      <div class="asset-head">
+        <div class="asset-tabs">
+          <button class="asset-tab active" data-tab="material">材料</button>
+          <button class="asset-tab" data-tab="env">环境</button>
+          <button class="asset-tab" data-tab="camera">相机</button>
+        </div>
+      </div>
+      <div id="asset-search" class="asset-search">
+        <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2" /><path d="M15.4 15.4 20 20" /></svg>
+        <input id="asset-search-input" type="text" placeholder="搜索材料" autocomplete="off" spellcheck="false" />
+      </div>
+      <div id="asset-applied" class="asset-applied hidden">
+        <span class="asset-applied-dot"></span>
+        <span class="asset-applied-text">当前实体：<b id="asset-applied-name">默认深灰</b></span>
+      </div>
+      <div id="asset-material" class="asset-body">
+        <div class="asset-row">
+          <span>自定义</span>
+          <span class="asset-row-link">Import…</span>
+        </div>
+        <div id="asset-custom" class="mat-grid"></div>
+        <div id="asset-groups" class="asset-groups"></div>
+      </div>
+      <div id="asset-env" class="asset-body hidden">
+        <div class="asset-row"><span>工作室</span></div>
+        <div id="asset-env-list" class="env-list"></div>
+      </div>
+      <div id="asset-camera" class="asset-body hidden">
+        <div class="cam-row">
+          <span class="cam-label">视野</span>
+          <input id="cam-fov" class="cam-range" type="range" min="20" max="80" step="1" value="42" />
+          <span id="cam-fov-value" class="cam-value">42°</span>
+        </div>
+        <div class="cam-row">
+          <span class="cam-label">光圈</span>
+          <input id="cam-aperture" class="cam-range" type="range" min="1" max="16" step="1" value="4" />
+          <span id="cam-aperture-value" class="cam-value">ƒ4</span>
+        </div>
+        <div class="cam-row">
+          <span class="cam-label">模糊强度</span>
+          <input id="cam-blur" class="cam-range" type="range" min="0" max="2" step="0.1" value="1" />
+          <span id="cam-blur-value" class="cam-value">1.0</span>
+        </div>
+        <p class="cam-hint">用手指点击模型上的任何位置来移动源点。</p>
+      </div>
+    </aside>
+
+    <aside id="feature-panel" class="feature-panel hidden" aria-label="拉伸参数">
+      <div class="feature-head">
+        <span id="feature-title">拉伸</span>
+        <span class="feature-info" aria-hidden="true">i</span>
+      </div>
+      <div class="feature-block">
+        <div class="feature-line">
+          <span class="feature-label">轮廓</span>
+          <span class="feature-link">编辑…</span>
+        </div>
+        <div class="feature-chips"><span id="feature-profiles" class="f-chip">1 个面 ×</span></div>
+      </div>
+      <div class="feature-line">
+        <span class="feature-label">边</span>
+        <span id="feature-side" class="feature-static">一侧</span>
+      </div>
+      <div class="feature-line">
+        <span class="feature-label">范围</span>
+        <span class="feature-static">距离</span>
+      </div>
+      <div class="feature-line">
+        <span class="feature-label">距离</span>
+        <span class="f-stepper">
+          <button id="feature-minus" class="f-step" aria-label="减小距离">−</button>
+          <span id="feature-distance" class="f-number">0 毫米</span>
+          <button id="feature-plus" class="f-step" aria-label="增大距离">+</button>
+        </span>
+      </div>
+      <div class="feature-line">
+        <span class="feature-label">拔模角度</span>
+        <span class="feature-static">0°</span>
+      </div>
+      <div class="feature-line">
+        <span class="feature-label">开始</span>
+        <span class="feature-static">从轮廓</span>
+      </div>
+      <div class="feature-line">
+        <span class="feature-label">结果</span>
+        <span class="f-result">
+          <button id="result-auto" class="f-mode active" title="自动（与实体相交则相加/减少）">自动</button>
+          <button id="result-add" class="f-mode" title="相加">相加</button>
+          <button id="result-cut" class="f-mode" title="减少">减少</button>
+        </span>
+      </div>
+    </aside>
+
+    <aside id="layer-drawer" class="layer-drawer hidden" aria-label="项目与图层">
+      <div class="layer-head">
+        <span>项目</span>
+        <span class="layer-head-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 6.5h9l2 2h5v9h-16z" /><path d="M4 6.5V4h6.5l1.6 2H17" /></svg>
+        </span>
+      </div>
+      <div class="layer-search">
+        <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2" /><path d="M15.4 15.4 20 20" /></svg>
+        <span>搜索项目</span>
+      </div>
+      <div class="layer-list" id="layer-list"></div>
+    </aside>
+
+    <div id="action-bar" class="action-bar hidden">
+      <div class="action-title">
+        <span id="action-glyph" class="action-glyph"></span>
+        <span id="action-name" class="action-name">拉伸</span>
+      </div>
+      <div id="bool-toggle" class="bool-toggle">
+        <button id="bool-union" class="seg-btn active">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5" /><circle cx="15" cy="12" r="5" /></svg>
+          <span id="bool-union-text">相加</span>
+        </button>
+        <button id="bool-subtract" class="seg-btn">
+          <svg viewBox="0 0 24 24"><circle cx="9.5" cy="12" r="5" /><path d="M14.4 7.4h5.2v9.2h-5.2" /></svg>
+          <span id="bool-subtract-text">减少</span>
+        </button>
+      </div>
+      <div class="action-distance">
+        <button id="action-minus" class="step-btn" title="−1 mm" aria-label="减小距离">−</button>
+        <button id="action-value" class="distance-value" title="点击输入距离">
+          <span id="action-number">20</span>
+          <span id="action-unit" class="distance-unit">mm</span>
+        </button>
+        <button id="action-plus" class="step-btn" title="+1 mm" aria-label="增大距离">+</button>
+      </div>
+      <div class="action-buttons">
+        <button id="action-cancel" class="round-btn" title="取消 (Esc)" aria-label="取消">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+        </button>
+        <button id="action-done" class="round-btn solid" title="完成 (Enter)" aria-label="完成">
+          <svg viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9.6" /></svg>
+        </button>
+      </div>
     </div>
 
     <div id="sketch-dock" class="sketch-dock hidden">
-      <span class="sketch-hint">Enter 完成 · Esc 取消</span>
+      <span class="sketch-state"><span class="sketch-dot"></span><span id="sketch-hint">草图 · 需要闭合轮廓</span></span>
+      <span class="sketch-keys"><kbd class="kbd">Enter</kbd> 完成 · <kbd class="kbd">Esc</kbd> 取消</span>
       <button id="sketch-done" class="mini-btn primary">完成（拉伸）</button>
       <button id="sketch-cancel" class="mini-btn">取消草图</button>
     </div>
 
-    <aside class="toolbar">
-      <button id="tool-select" class="tool" data-tool="select" title="选择 (V)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5 18.5 12 12 13.6 9.4 20 5 3.5Z" /></svg>
-      </button>
-      <button id="tool-rect" class="tool" data-tool="rect" title="矩形 / 正方形 (R)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1" /></svg>
-      </button>
-      <button id="tool-line" class="tool" data-tool="line" title="直线 (L)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5 19.5 5.5" /><circle cx="4.5" cy="18.5" r="1.4" /><circle cx="19.5" cy="5.5" r="1.4" /></svg>
-      </button>
-      <button id="tool-circle" class="tool" data-tool="circle" title="圆 (C)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" /></svg>
-      </button>
-      <button id="tool-extrude" class="tool" data-tool="extrude" title="拉伸 (E)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 18.5h9.5" />
-          <path d="M5 18.5 5 9l9.5 4.8V18.5" />
-          <path d="M14.5 13.8 19 8.5" />
-          <path d="M19 4v4.5h-4.5" />
-        </svg>
-      </button>
-      <button id="tool-pushpull" class="tool" data-tool="pushpull" title="推拉面 (P)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 19h16" />
-          <path d="M12 15.5V4.5" />
-          <path d="M8.5 8 12 4.5 15.5 8" />
-          <path d="M8.5 12 12 15.5 15.5 12" />
-        </svg>
-      </button>
-      <button id="tool-chamfer" class="tool" data-tool="chamfer" title="单边倒角 (K)：先选一条边">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 19h16" />
-          <path d="M4 19 4 6h7.5" />
-          <path d="M11.5 6 20 19" />
-        </svg>
-      </button>
-      <button id="tool-plane" class="tool" data-tool="plane" title="草图基准面 (B)：点实体面作平面">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3.5 15 12 9.5 20.5 15 12 20.5Z" />
-          <path d="M12 9.5V3.5" />
-          <path d="M9.5 6 12 3.5 14.5 6" />
-        </svg>
-      </button>
-      <div class="tool-sep"></div>
-      <button id="tool-delete" class="tool" data-tool="delete" title="删除 (Del)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 7h14" />
-          <path d="M9.5 7V4.8h5V7" />
-          <path d="M7 7l1 12.2h8L17 7" />
-        </svg>
-      </button>
-      <button id="tool-undo" class="tool" data-tool="undo" title="撤销 (⌘Z)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 7 4.5 11.5 9 16" />
-          <path d="M4.5 11.5h9.2a5 5 0 0 1 0 10" />
-        </svg>
-      </button>
-      <button id="tool-redo" class="tool" data-tool="redo" title="重做 (⇧⌘Z)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 7l4.5 4.5L15 16" />
-          <path d="M19.5 11.5h-9.2a5 5 0 0 0 0 10" />
-        </svg>
-      </button>
-    </aside>
-
-    <div class="topbar">
-      <div class="bool-toggle" id="bool-toggle" title="拉伸布尔模式：相加 / 减少">
-        <button id="bool-union" class="bool-btn active">相加</button>
-        <button id="bool-subtract" class="bool-btn">减少</button>
-      </div>
-      <button id="btn-open" class="export-btn" title="打开工程 JSON">打开</button>
-      <button id="btn-save" class="export-btn" title="保存工程 JSON（场景树 + 操作历史 + 网格）">保存</button>
-      <button id="btn-export" class="export-btn" title="导出 STL">STL</button>
-      <input id="file-input" type="file" accept=".json,application/json" hidden />
-    </div>
-
     <div class="viewcube-dock">
-      <div id="viewcube" class="viewcube">
-        <div class="cube">
+      <div class="viewcube">
+        <div id="viewcube" class="cube">
           <button class="face face-top" data-view="top">上</button>
           <button class="face face-bottom" data-view="bottom">下</button>
           <button class="face face-front" data-view="front">前</button>
@@ -112,6 +293,14 @@
       <button id="btn-projection" class="proj-btn">透视</button>
     </div>
 
+    <div id="sel-count" class="sel-count hidden">1 面</div>
+
+    <div id="drag-handle" class="drag-handle hidden">
+      <span id="drag-value" class="drag-value">0</span>
+      <svg class="drag-arrow" viewBox="0 0 24 24"><path d="M12 4v16" /><path d="M8.6 7.4 12 4l3.4 3.4" /><path d="M8.6 16.6 12 20l3.4-3.4" /></svg>
+    </div>
+
+    <div id="hover-chip" class="hover-chip hidden"><span class="hover-dot"></span><span id="hover-chip-text"></span></div>
     <div id="chip" class="chip hidden"></div>
     <div id="toast" class="toast hidden"></div>
 
