@@ -47,6 +47,22 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
 
+        // 再上一道锁：http(s) 一律 block，页面里就算有外链也出不去网。
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "husk-offline",
+            encodedContentRuleList: Self.blockRemoteRules
+        ) { [configuration] list, error in
+            if let list {
+                configuration.userContentController.add(list)
+                NSLog("[shapr] offline rules installed")
+            } else {
+                NSLog("[shapr] offline rules failed: %@", error?.localizedDescription ?? "-")
+            }
+            DispatchQueue.main.async { self.loadShell() }
+        }
+    }
+
+    private func loadShell() {
         var components = URLComponents()
         components.scheme = BundleSchemeHandler.scheme
         components.host = BundleSchemeHandler.host
@@ -223,6 +239,10 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
         }
         present(activity, animated: true)
     }
+
+    private static let blockRemoteRules = """
+    [{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}}]
+    """
 
     /// 原生 App 手感：禁掉长按放大镜/文本选择与双击缩放；
     /// 并把「打开」按钮接到原生文件选择器（runOpenPanelWithParameters 要 iOS 18.4+）。

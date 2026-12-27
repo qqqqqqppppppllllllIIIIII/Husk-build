@@ -66,6 +66,7 @@ cat "$LOG" || true
 fail=0
 grep -q 'loaded shapr://local/index.html' "$LOG" || { echo "未确认离线加载 index.html"; fail=1; }
 grep -q '"ok":true' "$LOG" || { echo "web 应用未完全就绪（canvas / 保存桥 / 打开桥 / huskNative）"; fail=1; }
+grep -q 'offline rules installed' "$LOG" || { echo "http(s) 阻断规则未生效"; fail=1; }
 
 if [ "$fail" != "0" ]; then
   echo "冒烟测试失败" >&2
