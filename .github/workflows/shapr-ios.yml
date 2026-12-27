@@ -1,0 +1,144 @@
+name: Shapr Mobile iOS
+
+# 只认独立分支 shapr-ios 的 push；不改 main，也不会触发其它 App 的 macos 任务。
+on:
+  push:
+    branches:
+      - shapr-ios
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shapr-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IOS_DEPLOYMENT_TARGET: "15.0"
+
+jobs:
+  ipa:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos swiftc --version
+          sw_vers
+
+      - name: Build IPA (bundle 内资源，离线)
+        run: |
+          set -o pipefail
+          ./shapr-mobile/ios/build.sh "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Verify IPA
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/out"
+          APP="$OUT/ShaprClone.app"
+          IPA="$OUT/shapr-clone-ios-unsigned.ipa"
+          PB=/usr/libexec/PlistBuddy
+
+          echo "--- bundle ---"
+          test -x "$APP/ShaprClone"
+          file "$APP/ShaprClone"
+          lipo -info "$APP/ShaprClone"
+          plutil -lint "$APP/Info.plist"
+
+          echo "--- Info.plist ---"
+          test "$($PB -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.husk.shapr"
+          $PB -c 'Print :CFBundleDisplayName' "$APP/Info.plist"
+          $PB -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          $PB -c 'Print :UIFileSharingEnabled' "$APP/Info.plist"
+          $PB -c 'Print :LSSupportsOpeningDocumentsInPlace' "$APP/Info.plist"
+          if $PB -c 'Print :NSAppTransportSecurity' "$APP/Info.plist" >/dev/null 2>&1; then
+            echo "不应出现 ATS 例外配置"; exit 1
+          fi
+
+          echo "--- 离线资源与源目录逐字节一致 ---"
+          diff -r shapr-mobile/web "$APP/web"
+          echo "web 文件数: $(find "$APP/web" -type f | wc -l)"
+
+          echo "--- 无动态库/框架（纯系统库）---"
+          if find "$APP" \( -name '*.dylib' -o -name '*.framework' \) | grep .; then
+            echo "出现了非系统动态库"; exit 1
+          fi
+          otool -L "$APP/ShaprClone"
+
+          echo "--- 不联网证据：无网络 API 符号 ---"
+          if nm -u "$APP/ShaprClone" | grep -iE 'URLSession|CFSocket|getaddrinfo|nw_connection'; then
+            echo "主程序引用了网络 API"; exit 1
+          fi
+          echo "主程序未引用任何网络 API"
+
+          echo "--- 签名 ---"
+          codesign --verify --strict --verbose=2 "$APP"
+          codesign -dv --verbose=4 "$APP" 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier|Sealed' || true
+
+          echo "--- IPA ---"
+          unzip -l "$IPA" | grep -E 'Payload/ShaprClone\.app/(ShaprClone|Info\.plist|PkgInfo)$'
+          unzip -l "$IPA" | grep -E 'Payload/ShaprClone\.app/web/(index\.html|assets/.*\.(js|css|wasm))$'
+          unzip -l "$IPA" | tail -3
+          shasum -a 256 "$IPA" | tee "$OUT/SHA256SUMS-ios.txt"
+          du -h "$IPA"
+
+          {
+            echo "### Shapr Clone iOS（未签名 / ad-hoc）"
+            echo ""
+            echo '```'
+            cat "$OUT/SHA256SUMS-ios.txt"
+            echo "web 资源：$(find "$APP/web" -type f | wc -l) 个文件"
+            echo "bundle id：$($PB -c 'Print :CFBundleIdentifier' "$APP/Info.plist") / iOS $($PB -c 'Print :MinimumOSVersion' "$APP/Info.plist")+"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: shapr-clone-ios-ipa
+          path: |
+            ${{ runner.temp }}/out/shapr-clone-ios-unsigned.ipa
+            ${{ runner.temp }}/out/SHA256SUMS-ios.txt
+          if-no-files-found: error
+
+      # 模拟器里真跑一遍：证明 WKWebView 从 bundle 加载、保存桥就位。失败不影响 IPA 产物。
+      - name: Simulator smoke test
+        id: smoke
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          ./shapr-mobile/ios/smoke-sim.sh "$RUNNER_TEMP/sim" 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shapr-clone-ios-smoke
+          path: |
+            ${{ runner.temp }}/sim/smoke.png
+            ${{ runner.temp }}/sim/smoke.log
+            ${{ runner.temp }}/smoke.log
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shapr-clone-ios-build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+
+      - name: Smoke test failed (informational)
+        if: always() && steps.smoke.outcome == 'failure'
+        run: echo "::warning::模拟器冒烟未通过，见 shapr-clone-ios-smoke 产物；IPA 已构建成功。"
