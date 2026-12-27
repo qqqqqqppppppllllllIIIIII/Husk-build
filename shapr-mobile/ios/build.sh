@@ -61,16 +61,24 @@ fi
 # 资产目录里的 AppIcon（含 dark 变体）要用 actool 编成 Assets.car，旧式 PNG 仍留在 bundle 里兜底。
 if [ -d Resources/AppIcon.appiconset ]; then
   echo "== 编译 AppIcon 资产（Any / Dark）=="
-  if xcrun actool Resources/AppIcon.appiconset \
+  CATALOG="$OUT_DIR/Assets.xcassets"
+  rm -rf "$CATALOG"
+  mkdir -p "$CATALOG"
+  cp -R Resources/AppIcon.appiconset "$CATALOG/"
+  if xcrun --sdk "$SDK_NAME" actool "$CATALOG" \
       --compile "$APP" \
       --platform "$SDK_NAME" \
       --minimum-deployment-target "$DEPLOYMENT_TARGET" \
       --app-icon AppIcon \
       --output-partial-info-plist "$OUT_DIR/actool-info.plist" \
-      --target-device iphone --target-device ipad >/dev/null; then
+      --target-device iphone --target-device ipad \
+      > "$OUT_DIR/actool.log" 2>&1; then
     ls -l "$APP/Assets.car"
+    /usr/libexec/PlistBuddy -c 'Add :CFBundleIconName string AppIcon' "$APP/Info.plist" ||
+      /usr/libexec/PlistBuddy -c 'Set :CFBundleIconName AppIcon' "$APP/Info.plist"
   else
     echo "actool 失败：回退到 Resources/Icons 里的旧式 PNG 图标"
+    tail -20 "$OUT_DIR/actool.log" || true
   fi
 fi
 

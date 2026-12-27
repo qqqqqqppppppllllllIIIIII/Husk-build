@@ -30,8 +30,6 @@
 		<string>AppIcon83.5x83.5</string>
 		<string>AppIcon1024</string>
 	</array>
-	<key>CFBundleIconName</key>
-	<string>AppIcon</string>
 	<key>CFBundleIcons</key>
 	<dict>
 		<key>CFBundlePrimaryIcon</key>

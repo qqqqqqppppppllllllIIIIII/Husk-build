@@ -37,7 +37,8 @@ jobs:
 
       - name: Icons (Any / Dark, all sizes)
         run: |
-          python3 -m pip install --quiet --user pillow || true
+          python3 -m pip install --quiet --user --break-system-packages pillow ||
+            python3 -m pip install --quiet --user pillow || true
           python3 shapr-mobile/tools/gen_icons.py --platform ios ||
             echo "skip: 使用 Resources/Icons 里已提交的图标"
 
