@@ -57,7 +57,7 @@ if [ "$SDK_NAME" = "iphoneos" ]; then
   echo "== 打 IPA =="
   mkdir -p "$OUT_DIR/Payload"
   cp -R "$APP" "$OUT_DIR/Payload/"
-  ( cd "$OUT_DIR" && zip -qry -x '*.DS_Store' "$(basename "$IPA")" Payload )
+  ( cd "$OUT_DIR" && zip -qry "$(basename "$IPA")" Payload -x '*.DS_Store' )
   echo "== 产物 =="
   ls -lh "$IPA"
   shasum -a 256 "$IPA"
