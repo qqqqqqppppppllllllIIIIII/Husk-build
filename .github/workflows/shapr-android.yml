@@ -45,7 +45,7 @@ jobs:
           test -f "$APK"
           ls -l "$APK"
           echo "--- embedded offline assets ---"
-          unzip -l "$APK" | grep -E 'assets/www/(index\.html|assets/.*\.(js|css|wasm))$'
+          unzip -l "$APK" | grep -E 'assets/(index\.html|assets/.*\.(js|css|wasm))$'
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
           echo "--- apksigner ---"

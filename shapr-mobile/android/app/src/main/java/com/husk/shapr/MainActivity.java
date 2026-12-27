@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
             String path = uri.getPath();
             if (path == null || path.isEmpty() || "/".equals(path)) path = "/index.html";
             if (path.contains("..")) return deny("bad path");
-            String asset = "www" + path;
+            String asset = path.substring(1);
             try {
                 InputStream in = getAssets().open(asset);
                 Map<String, String> headers = new HashMap<>();
