@@ -27,9 +27,15 @@ if [[ ! -d "$SRC" ]]; then
   echo "==> 下载 OCCT ${VERSION}"
   curl -fL --retry 3 -o "$ARCHIVE" \
     "https://codeload.github.com/Open-Cascade-SAS/OCCT/tar.gz/refs/tags/${TAG}"
+  rm -rf "$WORK/extract"
   mkdir -p "$WORK/extract"
   tar xzf "$ARCHIVE" -C "$WORK/extract"
-  mv "$WORK/extract/OCCT-${TAG}" "$SRC"
+  EXTRACTED="$(find "$WORK/extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  if [[ -z "$EXTRACTED" ]]; then
+    echo "解压目录为空: $WORK/extract" >&2
+    exit 3
+  fi
+  mv "$EXTRACTED" "$SRC"
 fi
 
 BUILD="${WORK}/build-${SDK}-${ARCH}"
