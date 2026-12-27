@@ -77,20 +77,26 @@ final class RootViewController: UIViewController, WKUIDelegate, WKNavigationDele
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         NSLog("[shapr] loaded %@", webView.url?.absoluteString ?? "-")
-        // 供 CI 冒烟测试断言：页面标题 / canvas 数 / 保存桥是否就位。
-        webView.evaluateJavaScript(
-            "JSON.stringify({title:document.title,"
+        probe(webView, attempt: 1)
+    }
+
+    /// didFinish 早于脚本跑完，所以轮询到 web 应用真正起来为止（最多 12 秒）。
+    private func probe(_ webView: WKWebView, attempt: Int) {
+        let js = "(function(){var s={title:document.title,"
             + "canvases:document.querySelectorAll('canvas').length,"
             + "bridge:typeof window.__huskSaveResult,"
-            + "handler:!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.huskNative),"
-            + "open:typeof window.__huskOpenFile})"
-        ) { result, error in
-            if let error {
-                NSLog("[shapr] probe failed: %@", error.localizedDescription)
-            } else if let json = result as? String {
-                NSLog("[shapr] probe %@", json)
-            } else {
-                NSLog("[shapr] probe nil")
+            + "open:typeof window.__huskOpenFile,"
+            + "handler:!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.huskNative)};"
+            + "s.ok=s.canvases>0&&s.bridge==='function'&&s.open==='function'&&s.handler===true;"
+            + "return JSON.stringify(s);})()"
+        webView.evaluateJavaScript(js) { [weak self] result, error in
+            let json = (result as? String) ?? ""
+            if json.contains("\"ok\":true") || attempt >= 12 {
+                NSLog("[shapr] probe %@", json.isEmpty ? (error?.localizedDescription ?? "nil") : json)
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self?.probe(webView, attempt: attempt + 1)
             }
         }
     }

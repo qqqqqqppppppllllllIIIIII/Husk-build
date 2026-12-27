@@ -65,14 +65,7 @@ cat "$LOG" || true
 
 fail=0
 grep -q 'loaded shapr://local/index.html' "$LOG" || { echo "未确认离线加载 index.html"; fail=1; }
-grep -q '"bridge":"function"' "$LOG" || { echo "保存桥 __huskSaveResult 未就位"; fail=1; }
-grep -q '"handler":true' "$LOG" || { echo "WKScriptMessageHandler huskNative 未注册"; fail=1; }
-grep -q '"open":"function"' "$LOG" || { echo "打开工程桥 __huskOpenFile 未注入"; fail=1; }
-if grep -q '"canvases":[1-9]' "$LOG"; then
-  echo "canvas 已创建，渲染层已起来"
-else
-  echo "警告：未看到 canvas（模拟器 WebGL 可能不可用）"
-fi
+grep -q '"ok":true' "$LOG" || { echo "web 应用未完全就绪（canvas / 保存桥 / 打开桥 / huskNative）"; fail=1; }
 
 if [ "$fail" != "0" ]; then
   echo "冒烟测试失败" >&2
