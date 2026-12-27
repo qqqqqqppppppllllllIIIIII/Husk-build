@@ -23,6 +23,15 @@ echo "== 清理 =="
 rm -rf "$APP" "$OUT_DIR/Payload" "$IPA"
 mkdir -p "$APP"
 
+# 图标：源码生成（明暗两套 AppIcon + AppIcon.appiconset）。没有 Pillow 时用仓库里已生成的 PNG。
+if [ "${SKIP_ICON_GEN:-0}" != "1" ] && command -v python3 >/dev/null 2>&1 && \
+   python3 -c "import PIL" >/dev/null 2>&1; then
+  echo "== 生成图标（Any / Dark 全尺寸）=="
+  python3 ../tools/gen_icons.py --platform ios
+else
+  echo "== 跳过图标生成（缺少 python3/Pillow），使用 Resources/Icons 里已提交的 PNG =="
+fi
+
 echo "== swiftc 编译（${SDK_NAME} / ${TARGET}）=="
 xcrun --sdk "$SDK_NAME" swiftc \
   -parse-as-library \
@@ -47,6 +56,22 @@ if ! diff -r "$WEB_SRC" "$APP/web" >/dev/null; then
   echo "bundle 内 web 资源与 ${WEB_SRC} 不一致" >&2
   diff -r "$WEB_SRC" "$APP/web" >&2 || true
   exit 1
+fi
+
+# 资产目录里的 AppIcon（含 dark 变体）要用 actool 编成 Assets.car，旧式 PNG 仍留在 bundle 里兜底。
+if [ -d Resources/AppIcon.appiconset ]; then
+  echo "== 编译 AppIcon 资产（Any / Dark）=="
+  if xcrun actool Resources/AppIcon.appiconset \
+      --compile "$APP" \
+      --platform "$SDK_NAME" \
+      --minimum-deployment-target "$DEPLOYMENT_TARGET" \
+      --app-icon AppIcon \
+      --output-partial-info-plist "$OUT_DIR/actool-info.plist" \
+      --target-device iphone --target-device ipad >/dev/null; then
+    ls -l "$APP/Assets.car"
+  else
+    echo "actool 失败：回退到 Resources/Icons 里的旧式 PNG 图标"
+  fi
 fi
 
 echo "== ad-hoc 签名（不需要开发者证书）=="

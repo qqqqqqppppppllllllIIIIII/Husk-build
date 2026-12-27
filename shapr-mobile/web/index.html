@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Shapr Clone</title>
-    <script type="module" crossorigin src="./assets/index-3h0QLety.js"></script>
+    <script type="module" crossorigin src="./assets/index-BhklcFLr.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-LdArRQCh.css">
   </head>
   <body>
@@ -58,6 +58,10 @@
         <span class="tname">选择</span>
       </button>
       <div class="tool-sep"></div>
+      <button id="tool-sketch" class="tool" data-tool="sketch" data-tip="画图 · S（不用先选面）" aria-label="画图">
+        <svg viewBox="0 0 24 24"><path d="M3.4 14.6 11.8 10l8.8 4.6-8.8 4.8-8.4-4.8Z" /><path d="M15.6 11.2V5.4" /><path d="M13.1 7.9 15.6 5.4 18.1 7.9" /><circle cx="15.6" cy="11.9" r="1.2" class="solid" /></svg>
+        <span class="tname">画图</span>
+      </button>
       <button id="tool-line" class="tool" data-tool="line" data-tip="直线 · L" aria-label="直线">
         <svg viewBox="0 0 24 24"><path d="M6.2 17.8 17.8 6.2" /><circle cx="5.2" cy="18.8" r="1.5" /><circle cx="18.8" cy="5.2" r="1.5" /></svg>
         <span class="tname">直线</span>
@@ -83,9 +87,13 @@
         <svg viewBox="0 0 24 24"><path d="M3.6 16.2 12 20.8l8.4-4.6L12 11.6 3.6 16.2Z" /><path d="M12 10.6V3.2" /><path d="M9.2 6 12 3.2 14.8 6" /><path d="M12 11.6v3.6" /></svg>
         <span class="tname">推拉面</span>
       </button>
-      <button id="tool-chamfer" class="tool" data-tool="chamfer" data-tip="倒角 · K" aria-label="倒角">
+      <button id="tool-chamfer" class="tool" data-tool="chamfer" data-tip="倒角 · K（边/顶点）" aria-label="倒角">
         <svg viewBox="0 0 24 24"><path d="M4.5 20.5V4.5h16" /><path d="M4.5 13.8 10.7 20h9.8" /></svg>
         <span class="tname">倒角</span>
+      </button>
+      <button id="tool-fillet" class="tool" data-tool="fillet" data-tip="圆角 · F（边/顶点）" aria-label="圆角">
+        <svg viewBox="0 0 24 24"><path d="M4.5 20.5V4.5h16" /><path d="M4.5 14.2a10 10 0 0 0 6 6h10" /></svg>
+        <span class="tname">圆角</span>
       </button>
       <div class="tool-sep"></div>
       <button id="tool-delete" class="tool" data-tool="delete" data-tip="删除实体 · Del" aria-label="删除">
