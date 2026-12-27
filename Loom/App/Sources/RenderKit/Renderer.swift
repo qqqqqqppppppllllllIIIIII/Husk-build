@@ -327,7 +327,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     lastTime = now
     camera.advance(dt: min(dt, 0.25))
 
-    let frame = makeFrame(width: width, height: height)
+    var frame = makeFrame(width: width, height: height)
 
     // —— Pass 4：ID 拾取（1×） ——
     let idPass = MTLRenderPassDescriptor()

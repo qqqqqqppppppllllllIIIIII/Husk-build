@@ -458,7 +458,7 @@ Result<MeshData> OcctKernel::tessellate(const TopoDS_Shape& shape,
         BRepAdaptor_Curve curve(edge);
         GCPnts_TangentialDeflection discret(curve, params.angularDeflection,
                                             params.linearDeflection, 2);
-        if (!discret.IsDone() || discret.NbPoints() < 2) continue;
+        if (discret.NbPoints() < 2) continue;
 
         std::vector<double> pts;
         pts.reserve(static_cast<std::size_t>(discret.NbPoints()) * 3);
