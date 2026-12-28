@@ -152,11 +152,4 @@ public actor ModelingService {
     }
     return out
   }
-    var out = [UInt8](repeating: 0, count: count)
-    out.withUnsafeMutableBytes { raw in
-      guard let base = raw.baseAddress else { return }
-      data.getBytes(base, length: count)
-    }
-    return out
-  }
 }
