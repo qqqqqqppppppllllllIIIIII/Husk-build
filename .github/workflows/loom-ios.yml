@@ -120,7 +120,7 @@ jobs:
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b || true
           xcrun simctl install "$UDID" Loom/build/sim/Build/Products/Debug-iphonesimulator/Loom.app
-          for level in 0 4 5 1; do
+          for level in 7 6 5 4 0; do
             echo "===== LOOM_SMOKE=$level"
             SIMCTL_CHILD_LOOM_SMOKE=$level xcrun simctl launch --console "$UDID" com.loomcad.loom > "/tmp/smoke-$level.log" 2>&1 &
             pid=$!
@@ -189,7 +189,9 @@ jobs:
           done
           echo "===== 模拟器崩溃报告"
           ls -t ~/Library/Logs/DiagnosticReports/Loom*.ips 2>/dev/null | head -3 || true
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/Loom*.ips 2>/dev/null | head -1); do
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/Loom*.ips 2>/dev/null | head -3); do
+            echo "----- $f"
+            head -c 700 "$f" | tr -d '\n' | tail -c 700; echo
             grep -o '"faultingThread":[0-9]*' "$f" || true
             echo
             grep -o '"symbol":"[^"]*"' "$f" | head -260 || true

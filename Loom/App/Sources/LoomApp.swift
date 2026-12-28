@@ -27,6 +27,22 @@ struct LoomApp: App {
         .ignoresSafeArea()
     case "3":
       WorkbenchView(bootstraps: false)
+    case "7":
+      Text("Loom").font(.system(size: 14))
+        .task {
+          NSLog("[T] gcd start")
+          DispatchQueue.global().async {
+            do {
+              try CADKernel.shared.start()
+              let session = try ModelingSession()
+              let info = try session.addBox(withSizeX: 60, sizeY: 40, sizeZ: 30,
+                                            originX: 0, originY: 0, originZ: 0)
+              NSLog("[T] gcd box id=%llu vol=%f", info.bodyId, info.volume)
+            } catch {
+              NSLog("[T] gcd error %@", String(describing: error))
+            }
+          }
+        }
     case "6":
       Text("Loom").font(.system(size: 14))
         .task {
