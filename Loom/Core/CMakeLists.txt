@@ -20,7 +20,16 @@ target_include_directories(cadcore PUBLIC
   ${OpenCASCADE_INCLUDE_DIR}
 )
 
-target_link_libraries(cadcore PUBLIC ${OpenCASCADE_LIBRARIES})
+# 只链建模所需 toolkit：Ubuntu 的 OpenCASCADE_LIBRARIES 会带上 Draw/Visualization
+# （libTKDraw / libfontconfig 等未安装的库），因此显式列清单。
+set(CAD_OCCT_TOOLKITS
+  TKernel TKMath
+  TKG2d TKG3d TKGeomBase TKBRep
+  TKGeomAlgo TKTopAlgo TKPrim
+  TKBO TKBool TKFillet TKOffset TKShHealing
+  TKMesh
+)
+target_link_libraries(cadcore PUBLIC ${CAD_OCCT_TOOLKITS})
 
 if(MSVC)
   target_compile_options(cadcore PRIVATE /W3)

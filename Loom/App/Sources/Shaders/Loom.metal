@@ -86,10 +86,12 @@ static inline float3 shadePBR(float3 N, float3 V, float3 L, float3 radiance,
 
 // MARK: - 实体
 
+// 属性类型必须是 float3（packed_float3 不能用于 [[attribute]]）；
+// 28 B 的交错布局由 MTLVertexDescriptor 描述，与这里无关。
 struct SolidVertexIn {
-  packed_float3 position [[attribute(0)]];
-  packed_float3 normal   [[attribute(1)]];
-  uint          face     [[attribute(2)]];
+  float3 position [[attribute(0)]];
+  float3 normal   [[attribute(1)]];
+  uint   face     [[attribute(2)]];
 };
 
 struct SolidVertexOut {
@@ -102,9 +104,9 @@ struct SolidVertexOut {
 vertex SolidVertexOut solid_vertex(SolidVertexIn in [[stage_in]],
                                    constant FrameUniforms &frame [[buffer(1)]]) {
   SolidVertexOut out;
-  out.position = frame.viewProj * float4(float3(in.position), 1.0);
-  out.normal = float3(in.normal);
-  out.worldPos = float3(in.position);
+  out.position = frame.viewProj * float4(in.position, 1.0);
+  out.normal = in.normal;
+  out.worldPos = in.position;
   out.face = in.face;
   return out;
 }
@@ -155,7 +157,7 @@ vertex IdOut id_vertex(SolidVertexIn in [[stage_in]],
                        constant FrameUniforms &frame [[buffer(1)]],
                        constant DrawUniforms &draw [[buffer(2)]]) {
   IdOut out;
-  out.position = frame.viewProj * float4(float3(in.position), 1.0);
+  out.position = frame.viewProj * float4(in.position, 1.0);
   out.id = draw.faceIdBase + in.face;
   return out;
 }
@@ -259,7 +261,7 @@ fragment float4 composite_fragment(float4 position [[position]],
   const uint2 maxPx = uint2(uint(frame.viewport.x), uint(frame.viewport.y)) - 1u;
   const uint2 uv = min(px, maxPx);
 
-  uint id = ids.read(uv);
+  uint id = ids.read(uv).r;
   float3 hdrColor = hdr.read(uv).rgb;
 
   float2 ndc = float2(position.xy) / frame.viewport;
@@ -279,7 +281,7 @@ fragment float4 composite_fragment(float4 position [[position]],
     for (int i = 0; i < 4; ++i) {
       int2 n = int2(uv) + offsets[i];
       n = clamp(n, int2(0), int2(maxPx));
-      uint nid = ids.read(uint2(n));
+      uint nid = ids.read(uint2(n)).r;
       if (nid != id && (nid == frame.selectedId || id == frame.selectedId)) {
         edge = true;
         break;
