@@ -42,7 +42,7 @@ jobs:
 
   # 单 macos runner 完成：OCCT 双切片（带缓存）→ xcframework → App 编译 → 测试 → 未签名 ipa
   ios:
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
 
