@@ -164,7 +164,7 @@ jobs:
           echo "===== 模拟器崩溃报告"
           ls -t ~/Library/Logs/DiagnosticReports/Loom*.ips 2>/dev/null | head -3 || true
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/Loom*.ips 2>/dev/null | head -1); do
-            head -c 3000 "$f"
+            grep -o '"faultingThread":[0-9]*' "$f" || true
             echo
-            grep -o '"symbol":"[^"]*"' "$f" | head -80 || true
+            grep -o '"symbol":"[^"]*"' "$f" | head -260 || true
           done
