@@ -25,7 +25,6 @@
 #include <Bnd_Box.hxx>
 #include <GCPnts_TangentialDeflection.hxx>
 #include <GProp_GProps.hxx>
-#include <OSD.hxx>
 #include <Poly_Triangulation.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
@@ -128,8 +127,7 @@ void OcctKernel::initialize() {
   static bool done = false;
   if (done) return;
   done = true;
-  // iOS 必须关闭 OCCT 信号处理，避免与崩溃上报冲突（02 §5.1）
-  OSD::SetSignal(Standard_False);
+  // iOS 不安装 OCCT 信号处理，保留系统崩溃上报（02 §5.1）
   // 预热一次基本体，摊掉首帧尖峰
   try {
     BRepPrimAPI_MakeBox warm(gp_Pnt(0, 0, 0), 1.0, 1.0, 1.0);
