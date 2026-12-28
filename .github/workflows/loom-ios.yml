@@ -8,10 +8,6 @@ on:
       - ".github/workflows/loom-ios.yml"
   workflow_dispatch:
 
-concurrency:
-  group: loom-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   OCCT_VERSION: "7.9.1"
   MIN_IOS: "17.0"
@@ -43,6 +39,7 @@ jobs:
   # 单 macos runner 完成：OCCT 双切片（带缓存）→ xcframework → App 编译 → 测试 → 未签名 ipa
   ios:
     runs-on: macos-14
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
