@@ -2,7 +2,7 @@ name: Loom iOS
 
 on:
   push:
-    branches: [loom-m0, loom-*]
+    branches: [loom-m0, "loom-*"]
     paths:
       - "Loom/**"
       - ".github/workflows/loom-ios.yml"
@@ -27,8 +27,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake g++ ninja-build \
-            libtbb-dev \
+            cmake g++ ninja-build libtbb-dev \
             libocct-foundation-dev libocct-modeling-algorithms-dev \
             libocct-modeling-data-dev libocct-data-exchange-dev libocct-ocaf-dev
 
@@ -41,66 +40,49 @@ jobs:
       - name: 几何断言
         run: ctest --test-dir build --output-on-failure
 
-  # OCCT 7.9 静态库：真机 arm64 + 模拟器 arm64
-  occt:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - sdk: iphoneos
-            name: device
-          - sdk: iphonesimulator
-            name: simulator
+  # 单 macos runner 完成：OCCT 双切片（带缓存）→ xcframework → App 编译 → 测试 → 未签名 ipa
+  ios:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
-      - name: 缓存 OCCT ${{ matrix.name }}
-        id: cache
+      - name: 恢复 OCCT 真机缓存
+        id: cache-device
         uses: actions/cache@v4
         with:
-          path: Loom/ThirdParty/occt-${{ matrix.name }}
-          key: occt-${{ env.OCCT_VERSION }}-${{ matrix.sdk }}-${{ hashFiles('Loom/ThirdParty/OCCT/build-occt-ios.sh') }}
-
-      - name: 编译 OCCT（${{ matrix.name }}）
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p "Loom/ThirdParty/occt-${{ matrix.name }}"
-          chmod +x Loom/ThirdParty/OCCT/build-occt-ios.sh
-          Loom/ThirdParty/OCCT/build-occt-ios.sh "${{ matrix.sdk }}" "Loom/ThirdParty/occt-${{ matrix.name }}"
-
-      - name: 校验产物
-        run: |
-          ls -la "Loom/ThirdParty/occt-${{ matrix.name }}/lib"
-          lipo -info "Loom/ThirdParty/occt-${{ matrix.name }}/lib/libocct.a"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: occt-${{ matrix.name }}
-          path: Loom/ThirdParty/occt-${{ matrix.name }}
-          retention-days: 5
-
-  # 组装 xcframework + 编译 App + 跑测试 + 出未签名 ipa
-  app:
-    needs: occt
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: occt-device
           path: Loom/ThirdParty/occt-device
+          key: occt-${{ env.OCCT_VERSION }}-iphoneos-${{ hashFiles('Loom/ThirdParty/OCCT/build-occt-ios.sh') }}
 
-      - uses: actions/download-artifact@v4
+      - name: 恢复 OCCT 模拟器缓存
+        id: cache-sim
+        uses: actions/cache@v4
         with:
-          name: occt-simulator
           path: Loom/ThirdParty/occt-simulator
+          key: occt-${{ env.OCCT_VERSION }}-iphonesimulator-${{ hashFiles('Loom/ThirdParty/OCCT/build-occt-ios.sh') }}
+
+      - name: 编译 OCCT（真机，缓存缺失时）
+        if: steps.cache-device.outputs.cache-hit != 'true'
+        run: |
+          chmod +x Loom/ThirdParty/OCCT/build-occt-ios.sh
+          Loom/ThirdParty/OCCT/build-occt-ios.sh iphoneos Loom/ThirdParty/occt-device
+
+      - name: 编译 OCCT（模拟器，缓存缺失时）
+        if: steps.cache-sim.outputs.cache-hit != 'true'
+        run: |
+          chmod +x Loom/ThirdParty/OCCT/build-occt-ios.sh
+          Loom/ThirdParty/OCCT/build-occt-ios.sh iphonesimulator Loom/ThirdParty/occt-simulator
+
+      - name: 校验 OCCT 产物
+        run: |
+          lipo -info Loom/ThirdParty/occt-device/lib/libocct.a
+          lipo -info Loom/ThirdParty/occt-simulator/lib/libocct.a
 
       - name: 生成 occt.xcframework
         run: |
           set -euo pipefail
           cd Loom/ThirdParty
+          rm -rf occt
+          mkdir -p occt
           xcodebuild -create-xcframework \
             -library occt-device/lib/libocct.a -headers occt-device/include \
             -library occt-simulator/lib/libocct.a -headers occt-simulator/include \
@@ -124,7 +106,7 @@ jobs:
           xcodebuild -project Loom.xcodeproj -scheme Loom -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            build 2>&1 | tee /tmp/loom-sim.log | tail -40
+            build > /tmp/loom-sim.log 2>&1 || { grep -E "error:" /tmp/loom-sim.log | head -40; exit 1; }
 
       - name: 单元测试（模拟器）
         run: |
@@ -139,7 +121,7 @@ jobs:
           cd Loom
           xcodebuild test -project Loom.xcodeproj -scheme Loom -configuration Debug \
             -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            2>&1 | tee /tmp/loom-test.log | tail -60
+            > /tmp/loom-test.log 2>&1 || { grep -E "error:|Test Case.*failed|XCTAssert" /tmp/loom-test.log | head -40; exit 1; }
 
       - name: 编译（真机，未签名）并打包
         run: |
@@ -149,7 +131,7 @@ jobs:
             -sdk iphoneos -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CONFIGURATION_BUILD_DIR="$PWD/build/device" \
-            build 2>&1 | tee /tmp/loom-device.log | tail -30
+            build > /tmp/loom-device.log 2>&1 || { grep -E "error:" /tmp/loom-device.log | head -40; exit 1; }
           mkdir -p Payload
           cp -R build/device/Loom.app Payload/
           zip -qry Loom-unsigned.ipa Payload
@@ -167,5 +149,9 @@ jobs:
         if: failure()
         run: |
           for f in /tmp/loom-sim.log /tmp/loom-test.log /tmp/loom-device.log; do
-            if [ -f "$f" ]; then echo "===== $f"; tail -200 "$f"; fi
+            if [ -f "$f" ]; then
+              echo "===== $f （error 行 + 末尾 80 行）"
+              grep -nE "error:|错误:" "$f" | head -60 || true
+              tail -80 "$f"
+            fi
           done
