@@ -1,8 +1,11 @@
 import Foundation
 import simd
 
-/// Swift 侧唯一建模入口：actor 保证模型单写者（01 §5.3）
-public actor ModelingService {
+/// Swift 侧唯一建模入口：MainActor 单写者（01 §5.3）。
+/// M0 刻意留在主线程：模拟器上从并发池线程调用 ObjC++ 桥会崩，
+/// 内核真正执行仍在 OCCT 自己的串行模型队列上（05 §2 / 02 §4）。
+@MainActor
+public final class ModelingService {
   private let session: ModelingSession
 
   public init() throws {
