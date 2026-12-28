@@ -120,16 +120,18 @@ jobs:
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b || true
           xcrun simctl install "$UDID" Loom/build/sim/Build/Products/Debug-iphonesimulator/Loom.app
-          for level in 1 2 3 4 0; do
+          for level in 1 2 3 5 4 0; do
             echo "===== LOOM_SMOKE=$level"
-            SIMCTL_CHILD_LOOM_SMOKE=$level xcrun simctl launch "$UDID" com.loomcad.loom > "/tmp/smoke-$level.log" 2>&1 || true
-            sleep 12
-            if xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "com.loomcad.loom"; then
+            SIMCTL_CHILD_LOOM_SMOKE=$level xcrun simctl launch --console "$UDID" com.loomcad.loom > "/tmp/smoke-$level.log" 2>&1 &
+            pid=$!
+            sleep 15
+            if kill -0 "$pid" 2>/dev/null; then
               echo "结果：存活"
+              kill "$pid" 2>/dev/null || true
             else
               echo "结果：已退出（崩溃）"
             fi
-            cat "/tmp/smoke-$level.log" | tail -20
+            grep -E "\[Loom\]|Abort|error" "/tmp/smoke-$level.log" | head -20 || tail -10 "/tmp/smoke-$level.log"
             xcrun simctl terminate "$UDID" com.loomcad.loom >/dev/null 2>&1 || true
             sleep 2
           done

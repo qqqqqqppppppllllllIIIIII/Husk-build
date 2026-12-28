@@ -103,13 +103,19 @@ final class DocumentModel: ObservableObject {
     isBusy = true
     defer { isBusy = false }
     do {
+      NSLog("[Loom] step 1: addBox")
       _ = try await service.addBox(size: SIMD3<Double>(60, 40, 30), origin: .zero)
+      NSLog("[Loom] step 2: addCylinder")
       _ = try await service.addCylinder(radius: 5, height: 40, origin: SIMD3<Double>(30, 20, -5))
+      NSLog("[Loom] step 3: bodies")
       let created = await service.bodies()
       if created.count >= 2, let target = created.first, let tool = created.last {
+        NSLog("[Loom] step 4: fuse")
         _ = try await service.boolean(.fuse, target: target.id, tool: tool.id)
       }
+      NSLog("[Loom] step 5: refresh")
       await refresh()
+      NSLog("[Loom] step 6: done")
       fitView()
       statusMessage = "示例零件：长方体 ∪ 圆柱"
     } catch {

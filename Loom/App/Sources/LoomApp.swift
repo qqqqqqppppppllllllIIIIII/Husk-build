@@ -27,6 +27,9 @@ struct LoomApp: App {
         .ignoresSafeArea()
     case "3":
       WorkbenchView(bootstraps: false)
+    case "5":
+      Text("Loom").font(.system(size: 14))
+        .task { await model.bootstrap() }
     case "4":
       CanvasHost(meshes: model.meshes, materials: model.materialByBody, selection: nil,
                  camera: model.camera, environment: model.environment,
