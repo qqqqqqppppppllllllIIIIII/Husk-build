@@ -2,6 +2,8 @@ import SwiftUI
 
 @MainActor
 struct WorkbenchView: View {
+  /// false 时跳过 bootstrap（CI 分层探测用）
+  var bootstraps: Bool = true
   @EnvironmentObject private var model: DocumentModel
 
   var body: some View {
@@ -19,7 +21,7 @@ struct WorkbenchView: View {
 
       overlays
     }
-    .task { await model.bootstrap() }
+    .task { if bootstraps { await model.bootstrap() } }
     .animation(.easeOut(duration: 0.2), value: model.inspectorOpen)
     .animation(.easeOut(duration: 0.15), value: model.expandedTool)
   }

@@ -14,7 +14,8 @@ struct LoomApp: App {
     }
   }
 
-  /// LOOM_SMOKE 用于在 CI 里分层探测渲染栈：1 纯文字 / 2 仅画布 / 空 完整界面
+  /// LOOM_SMOKE 分层探测（CI 用）：
+  /// 1 纯文字 / 2 仅画布 / 3 界面无建模 / 4 仅建模 / 空 完整界面
   @ViewBuilder private var root: some View {
     switch ProcessInfo.processInfo.environment["LOOM_SMOKE"] {
     case "1":
@@ -24,6 +25,14 @@ struct LoomApp: App {
                  camera: CameraState(), environment: EnvironmentState(),
                  onSelect: { _ in }, onCameraChange: { _ in })
         .ignoresSafeArea()
+    case "3":
+      WorkbenchView(bootstraps: false)
+    case "4":
+      CanvasHost(meshes: model.meshes, materials: model.materialByBody, selection: nil,
+                 camera: model.camera, environment: model.environment,
+                 onSelect: { _ in }, onCameraChange: { _ in })
+        .ignoresSafeArea()
+        .task { await model.bootstrap() }
     default:
       WorkbenchView()
     }
