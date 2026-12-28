@@ -243,10 +243,12 @@ cad::Error onModelQueue(dispatch_queue_t queue, Fn &&fn) {
                                  originY:(double)originY
                                  originZ:(double)originZ
                                    error:(NSError **)error {
+  NSLog(@"[B] addBox enter");
   cad::Result<cad::BodyRef> result = cad::Result<cad::BodyRef>::fail(
       cad::makeError(cad::ErrorCode::internal, std::string("未执行")));
   cad::BodyMeta meta;
   const cad::Error err = onModelQueue(_modelQueue, [&]() -> cad::Error {
+    NSLog(@"[B] addBox in-queue");
     cad::BoxDesc desc;
     desc.frame.origin = cad::Vec3{originX, originY, originZ};
     desc.frame.direction = cad::Dir3{0, 0, 1};
@@ -255,9 +257,11 @@ cad::Error onModelQueue(dispatch_queue_t queue, Fn &&fn) {
     desc.dy = sizeY;
     desc.dz = sizeZ;
     result = self->_session->addBox(desc);
+    NSLog(@"[B] addBox session-returned ok=%d", result.isOk() ? 1 : 0);
     if (!result) return result.error();
     const cad::BodyId id = result.value().id;
     const auto snapshot = self->_session->snapshot();
+    NSLog(@"[B] addBox snapshot bodies=%lu", (unsigned long)snapshot->bodies.size());
     for (const cad::BodyMeta &b : snapshot->bodies) {
       if (b.id == id) {
         meta = b;
