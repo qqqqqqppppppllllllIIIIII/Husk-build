@@ -122,11 +122,16 @@ jobs:
           xcrun simctl install "$UDID" Loom/build/sim/Build/Products/Debug-iphonesimulator/Loom.app
           for level in 1 2 0; do
             echo "===== LOOM_SMOKE=$level"
-            SIMCTL_CHILD_LOOM_SMOKE=$level timeout 25 xcrun simctl launch --console "$UDID" com.loomcad.loom > "/tmp/smoke-$level.log" 2>&1
-            code=$?
-            tail -25 "/tmp/smoke-$level.log"
-            echo "退出码 $code（124 = 存活到超时）"
+            SIMCTL_CHILD_LOOM_SMOKE=$level xcrun simctl launch "$UDID" com.loomcad.loom > "/tmp/smoke-$level.log" 2>&1 || true
+            sleep 12
+            if xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "com.loomcad.loom"; then
+              echo "结果：存活"
+            else
+              echo "结果：已退出（崩溃）"
+            fi
+            cat "/tmp/smoke-$level.log" | tail -20
             xcrun simctl terminate "$UDID" com.loomcad.loom >/dev/null 2>&1 || true
+            sleep 2
           done
 
       - name: 编译（真机，未签名）并打包
