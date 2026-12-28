@@ -1,6 +1,7 @@
 #include "cad/session.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <utility>
 
 namespace cad {
@@ -28,12 +29,15 @@ Result<BodyRef> ModelingSession::addPrimitive(const char* label, const std::stri
   std::lock_guard<std::mutex> guard(mutex_);
   const DocumentState before = state_;
 
+  std::fprintf(stderr, "[S] addPrimitive:build\n");
   Result<TopoDS_Shape> built = build();
   if (!built) {
     return Result<BodyRef>::fail(built.error());
   }
 
+  std::fprintf(stderr, "[S] addPrimitive:properties\n");
   const BodyProperties props = OcctKernel::properties(built.value());
+  std::fprintf(stderr, "[S] addPrimitive:push\n");
   if (!props.valid) {
     return Result<BodyRef>::fail(makeError(ErrorCode::invalidTopology, "生成的实体拓扑无效"));
   }

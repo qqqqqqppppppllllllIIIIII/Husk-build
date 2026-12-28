@@ -131,7 +131,7 @@ jobs:
             else
               echo "结果：已退出（崩溃）"
             fi
-            grep -E "\[Loom\]|Abort|error" "/tmp/smoke-$level.log" | head -20 || tail -10 "/tmp/smoke-$level.log"
+            grep -E "\[Loom\]|\[K\]|\[S\]|Abort" "/tmp/smoke-$level.log" | head -25 || tail -10 "/tmp/smoke-$level.log"
             xcrun simctl terminate "$UDID" com.loomcad.loom >/dev/null 2>&1 || true
             sleep 2
           done

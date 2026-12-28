@@ -1,6 +1,10 @@
 // cad/kernel/occt_kernel.cpp — OCCT 适配：基本体、布尔、三角化、度量
 #include "cad/kernel/occt_kernel.h"
 
+#include <cstdio>
+
+#define LOOM_TRACE(...) std::fprintf(stderr, __VA_ARGS__)
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -154,6 +158,7 @@ Result<TopoDS_Shape> OcctKernel::box(const BoxDesc& desc) const {
         makeError(ErrorCode::invalidArgument, "长方体尺寸无效", "dx/dy/dz 必须大于 1e-3 mm"));
   }
   try {
+    LOOM_TRACE("[K] box:build\n");
     BRepPrimAPI_MakeBox maker(toAx2(desc.frame), desc.dx, desc.dy, desc.dz);
     maker.Build();
     if (!maker.IsDone()) {
@@ -313,11 +318,16 @@ Result<TopoDS_Shape> OcctKernel::boolean(const TopoDS_Shape& target,
 BodyProperties OcctKernel::properties(const TopoDS_Shape& shape) {
   BodyProperties p;
   if (shape.IsNull()) return p;
+  LOOM_TRACE("[K] props:bounds\n");
   p.bounds = boundsOf(shape);
+  LOOM_TRACE("[K] props:volume\n");
   p.volume = volumeOf(shape);
+  LOOM_TRACE("[K] props:faces\n");
   p.faceCount = countOf(shape, TopAbs_FACE);
   p.edgeCount = countOf(shape, TopAbs_EDGE);
+  LOOM_TRACE("[K] props:valid\n");
   p.valid = isValid(shape);
+  LOOM_TRACE("[K] props:done\n");
   p.closed = shape.Closed() == Standard_True;
   return p;
 }
