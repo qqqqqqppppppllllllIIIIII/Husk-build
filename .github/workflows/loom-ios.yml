@@ -154,3 +154,21 @@ jobs:
               tail -80 "$f"
             fi
           done
+          echo "===== 模拟器崩溃报告"
+          ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3 || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1); do
+            python3 - "$f" <<'PY'
+import json,sys
+raw=open(sys.argv[1]).read().split('\n',1)
+meta=json.loads(raw[0]); body=json.loads(raw[1])
+print('crash', meta.get('app_name'), meta.get('exception'))
+imgs=body.get('usedImages',[])
+for t in body.get('threads',[]):
+    if not t.get('triggered'): continue
+    print('--- thread', t.get('name'), t.get('queue'))
+    for fr in t.get('frames',[])[:25]:
+        idx=fr.get('imageIndex',0)
+        name=imgs[idx].get('name','?') if idx < len(imgs) else '?'
+        print('  ', name, fr.get('symbol','?'), fr.get('imageOffset'))
+PY
+          done
