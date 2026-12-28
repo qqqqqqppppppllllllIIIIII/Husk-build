@@ -162,12 +162,14 @@ final class CanvasMTKView: MTKView {
     let dy = mid.y - previous.y
     let viewportHeight = Double(max(bounds.height, 1))
 
-    if count == 1 {
-      renderer.camera.orbit(dx: Double(dx), dy: Double(dy), viewportHeight: viewportHeight)
-    } else {
-      renderer.camera.pan(dx: Double(dx), dy: Double(dy), viewportHeight: viewportHeight)
-      if lastSpan > 1, span > 1 {
-        renderer.camera.zoom(ratio: Double(span / lastSpan))
+    renderer.mutateCamera { camera in
+      if count == 1 {
+        camera.orbit(dx: Double(dx), dy: Double(dy), viewportHeight: viewportHeight)
+      } else {
+        camera.pan(dx: Double(dx), dy: Double(dy), viewportHeight: viewportHeight)
+        if lastSpan > 1, span > 1 {
+          camera.zoom(ratio: Double(span / lastSpan))
+        }
       }
     }
 
@@ -181,7 +183,7 @@ final class CanvasMTKView: MTKView {
     let now = CACurrentMediaTime()
     guard force || now - lastCameraNotify > 0.1 else { return }
     lastCameraNotify = now
-    gestureDelegate?.canvasCameraDidChange(renderer.camera.state)
+    gestureDelegate?.canvasCameraDidChange(renderer.readCamera())
   }
 }
 
@@ -223,25 +225,28 @@ struct CanvasHost: UIViewRepresentable {
     view.renderer = context.coordinator.renderer
     view.delegate = context.coordinator.renderer
     view.gestureDelegate = context.coordinator
-    view.renderer?.camera.reset(to: camera)
+    view.renderer?.applyCamera(camera)
     return view
   }
 
   func updateUIView(_ view: CanvasMTKView, context: Context) {
     context.coordinator.parent = self
     let renderer = context.coordinator.renderer
-    renderer.environment = environment
+    renderer.setEnvironment(environment)
     renderer.update(meshes: meshes, materials: materials, selection: selection)
     // 面板/视图方块改的相机：只在用户没有正在拖动时同步
-    if renderer.camera.state.yaw != camera.yaw || renderer.camera.state.pitch != camera.pitch {
+    let current = renderer.readCamera()
+    if current.yaw != camera.yaw || current.pitch != camera.pitch
+        || current.target != camera.target || current.distance != camera.distance {
       renderer.applyCamera(camera)
+    } else if current.projection != camera.projection || current.fovDeg != camera.fovDeg
+        || current.orthoHeight != camera.orthoHeight || current.exposureEV != camera.exposureEV {
+      renderer.mutateCamera { cam in
+        cam.state.projection = camera.projection
+        cam.state.fovDeg = camera.fovDeg
+        cam.state.orthoHeight = camera.orthoHeight
+        cam.state.exposureEV = camera.exposureEV
+      }
     }
-    if renderer.camera.state.target != camera.target || renderer.camera.state.distance != camera.distance {
-      renderer.applyCamera(camera)
-    }
-    renderer.camera.state.projection = camera.projection
-    renderer.camera.state.fovDeg = camera.fovDeg
-    renderer.camera.state.orthoHeight = camera.orthoHeight
-    renderer.camera.state.exposureEV = camera.exposureEV
   }
 }

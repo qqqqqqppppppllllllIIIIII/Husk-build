@@ -74,9 +74,25 @@ final class Renderer: NSObject, MTKViewDelegate {
   private var targetSize = CGSize.zero
   private var lastTime: CFTimeInterval = 0
 
+  /// MTKView 的 draw 在渲染线程，SwiftUI 在主线程序列改场景：全部共享状态用同一把锁串行化
+  private let stateLock = NSLock()
   private(set) var draws: [BodyDraw] = []
   private(set) var selection: Selection?
-  var environment = EnvironmentState()
+  private var environment = EnvironmentState()
+
+  func setEnvironment(_ value: EnvironmentState) {
+    stateLock.lock(); environment = value; stateLock.unlock()
+  }
+
+  func readCamera() -> CameraState {
+    stateLock.lock(); defer { stateLock.unlock() }
+    return camera.state
+  }
+
+  func mutateCamera(_ body: (CameraController) -> Void) {
+    stateLock.lock(); defer { stateLock.unlock() }
+    body(camera)
+  }
 
   override init() {
     guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
@@ -181,6 +197,8 @@ final class Renderer: NSObject, MTKViewDelegate {
   func update(meshes: [BodyID: MeshSnapshot],
               materials: [BodyID: MaterialPreset],
               selection: Selection?) {
+    stateLock.lock()
+    defer { stateLock.unlock() }
     self.selection = selection
 
     var updated: [BodyDraw] = []
@@ -337,12 +355,15 @@ final class Renderer: NSObject, MTKViewDelegate {
           let solidDepth, let lineDepth, let idDepthState,
           let commandBuffer = queue.makeCommandBuffer() else { return }
 
+    stateLock.lock()
     let now = CACurrentMediaTime()
     let dt = lastTime > 0 ? now - lastTime : 1.0 / 60.0
     lastTime = now
     camera.advance(dt: min(dt, 0.25))
-
     var frame = makeFrame(width: width, height: height)
+    let bodyList = draws
+    let sel = selection
+    stateLock.unlock()
 
     // —— Pass 4：ID 拾取（1×） ——
     let idPass = MTLRenderPassDescriptor()
@@ -360,7 +381,7 @@ final class Renderer: NSObject, MTKViewDelegate {
       encoder.setRenderPipelineState(idPipeline)
       encoder.setDepthStencilState(idDepthState)
       encoder.setCullMode(.none)
-      for body in draws {
+      for body in bodyList {
         guard let vb = body.vertexBuffer, let ib = body.indexBuffer, body.indexCount > 0 else { continue }
         var draw = DrawUniforms()
         draw.faceIdBase = UInt32(truncatingIfNeeded: body.id) &* 65536
@@ -395,7 +416,7 @@ final class Renderer: NSObject, MTKViewDelegate {
       encoder.setRenderPipelineState(solidPipeline)
       encoder.setDepthStencilState(solidDepth)
       encoder.setCullMode(.none)
-      for body in draws {
+      for body in bodyList {
         guard let vb = body.vertexBuffer, let ib = body.indexBuffer, body.indexCount > 0 else { continue }
         var draw = DrawUniforms()
         draw.baseColor = SIMD4<Float>(body.material.baseColor.x, body.material.baseColor.y,
@@ -403,7 +424,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         draw.metallic = body.material.metallic
         draw.roughness = body.material.roughness
         draw.faceIdBase = UInt32(truncatingIfNeeded: body.id) &* 65536
-        draw.selectedFace = (selection?.bodyId == body.id) ? (selection?.faceIndex ?? 0) : 0
+        draw.selectedFace = (sel?.bodyId == body.id) ? (sel?.faceIndex ?? 0) : 0
         encoder.setVertexBuffer(vb, offset: 0, index: 0)
         encoder.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
         encoder.setFragmentBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 0)
@@ -421,7 +442,7 @@ final class Renderer: NSObject, MTKViewDelegate {
       var line = LineUniforms()
       line.color = SIMD4<Float>(0.14, 0.15, 0.17, 0.92)
       line.widthPx = 1.2
-      for body in draws {
+      for body in bodyList {
         guard let eb = body.edgeBuffer, body.edgeCount > 0 else { continue }
         encoder.setVertexBuffer(eb, offset: 0, index: 0)
         encoder.setVertexBytes(&frame, length: MemoryLayout<FrameUniforms>.stride, index: 1)
@@ -483,6 +504,6 @@ final class Renderer: NSObject, MTKViewDelegate {
   // MARK: - 相机
 
   func applyCamera(_ state: CameraState) {
-    camera.state = state
+    stateLock.lock(); camera.state = state; stateLock.unlock()
   }
 }
