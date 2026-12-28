@@ -120,7 +120,7 @@ jobs:
           xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b || true
           xcrun simctl install "$UDID" Loom/build/sim/Build/Products/Debug-iphonesimulator/Loom.app
-          for level in 6 5 1 0; do
+          for level in 0 4 5 1; do
             echo "===== LOOM_SMOKE=$level"
             SIMCTL_CHILD_LOOM_SMOKE=$level xcrun simctl launch --console "$UDID" com.loomcad.loom > "/tmp/smoke-$level.log" 2>&1 &
             pid=$!

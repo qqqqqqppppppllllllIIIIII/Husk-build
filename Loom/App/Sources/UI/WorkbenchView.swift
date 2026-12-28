@@ -87,7 +87,7 @@ struct WorkbenchView: View {
             .font(.system(size: 11))
             .foregroundStyle(Theme.inkDim)
           if model.isBusy {
-            ProgressView().controlSize(.mini)
+            BusyDot()
           }
         }
         Spacer(minLength: 8)

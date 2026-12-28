@@ -302,3 +302,19 @@ struct RightRail: View {
     .buttonStyle(.plain)
   }
 }
+
+// MARK: - 忙碌指示（不用 ProgressView：模拟器上其样式元数据会崩）
+
+@MainActor
+struct BusyDot: View {
+  @State private var on = false
+
+  var body: some View {
+    Circle()
+      .fill(Theme.accent)
+      .frame(width: 6, height: 6)
+      .opacity(on ? 1 : 0.2)
+      .animation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true), value: on)
+      .onAppear { on = true }
+  }
+}
