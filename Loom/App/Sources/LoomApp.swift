@@ -27,6 +27,20 @@ struct LoomApp: App {
         .ignoresSafeArea()
     case "3":
       WorkbenchView(bootstraps: false)
+    case "6":
+      Text("Loom").font(.system(size: 14))
+        .task {
+          NSLog("[T] direct start")
+          do {
+            try CADKernel.shared.start()
+            let session = try ModelingSession()
+            let info = try session.addBox(withSizeX: 60, sizeY: 40, sizeZ: 30,
+                                          originX: 0, originY: 0, originZ: 0)
+            NSLog("[T] direct box id=%llu vol=%f faces=%d", info.bodyId, info.volume, Int(info.faceCount))
+          } catch {
+            NSLog("[T] direct error %@", String(describing: error))
+          }
+        }
     case "5":
       Text("Loom").font(.system(size: 14))
         .task { await model.bootstrap() }
