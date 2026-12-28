@@ -20,6 +20,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_OPTIMIZATION_LEVEL: "-Onone"
     GCC_OPTIMIZATION_LEVEL: "0"
+    # OCCT 模拟器切片只编了 arm64（build-occt-ios.sh），排除 x86_64 避免链接缺符号
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
   configs:
     Release:
       SWIFT_OPTIMIZATION_LEVEL: "-O"
