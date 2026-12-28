@@ -108,7 +108,26 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build/sim \
             build > /tmp/loom-sim.log 2>&1 || { grep -E "error:" /tmp/loom-sim.log | head -40; exit 1; }
+
+      - name: 冒烟：模拟器分层存活探测
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPad')), ''))")
+          echo "模拟器 $UDID"
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          xcrun simctl install "$UDID" Loom/build/sim/Build/Products/Debug-iphonesimulator/Loom.app
+          for level in 1 2 0; do
+            echo "===== LOOM_SMOKE=$level"
+            SIMCTL_CHILD_LOOM_SMOKE=$level timeout 25 xcrun simctl launch --console "$UDID" com.loomcad.loom > "/tmp/smoke-$level.log" 2>&1
+            code=$?
+            tail -25 "/tmp/smoke-$level.log"
+            echo "退出码 $code（124 = 存活到超时）"
+            xcrun simctl terminate "$UDID" com.loomcad.loom >/dev/null 2>&1 || true
+          done
 
       - name: 编译（真机，未签名）并打包
         run: |
