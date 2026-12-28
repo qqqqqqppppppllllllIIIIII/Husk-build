@@ -76,7 +76,8 @@ final class CanvasMTKView: MTKView {
         lastPencilPoint = nil
       }
       // 笔单击 = 选择面（顶点 > 边 > 面 的顶点/边优先级在 M3 接入）
-      if let down = pencilDownPoint, let up = pencil.location(in: self) {
+      if let down = pencilDownPoint {
+        let up = pencil.location(in: self)
         let ddx = up.x - down.x
         let ddy = up.y - down.y
         let movedSquared = ddx * ddx + ddy * ddy
