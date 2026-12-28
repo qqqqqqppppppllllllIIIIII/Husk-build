@@ -1,6 +1,5 @@
 import XCTest
 import simd
-@testable import Loom
 
 /// 桥接 + 内核断言（02 §12）：几何正确性在内核层验证，不进 UI 层
 final class KernelTests: XCTestCase {

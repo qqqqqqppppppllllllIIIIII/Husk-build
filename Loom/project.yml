@@ -62,10 +62,17 @@ targets:
   LoomTests:
     type: bundle.unit-test
     platform: iOS
+    # 无宿主（hostless）：内核断言不需要起 App 界面，模拟器上更稳
     sources:
+      - path: Core/src
+      - path: Core/bridge
+      - path: App/Sources/CADKit/CADTypes.swift
+      - path: App/Sources/CADKit/ModelingService.swift
       - path: App/Tests
     settings:
       base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_NAME: LoomTests
         PRODUCT_BUNDLE_IDENTIFIER: com.loomcad.loom.tests
         SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Loom-Bridging-Header.h
         HEADER_SEARCH_PATHS:
@@ -76,7 +83,9 @@ targets:
           - "-lc++"
           - "-lz"
     dependencies:
-      - target: Loom
+      - framework: ThirdParty/occt/occt.xcframework
+        embed: false
+      - sdk: Foundation.framework
 
 schemes:
   Loom:
