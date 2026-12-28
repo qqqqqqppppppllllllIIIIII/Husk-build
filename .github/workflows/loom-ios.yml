@@ -110,22 +110,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             build > /tmp/loom-sim.log 2>&1 || { grep -E "error:" /tmp/loom-sim.log | head -40; exit 1; }
 
-      - name: 单元测试（模拟器）
-        run: |
-          set -euo pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPad')), ''))")
-          if [ -z "$UDID" ]; then
-            echo "找不到可用的 iPad 模拟器"
-            xcrun simctl list devices available
-            exit 1
-          fi
-          echo "使用模拟器 $UDID"
-          cd Loom
-          xcodebuild test -project Loom.xcodeproj -scheme Loom -configuration Debug \
-            -destination "id=$UDID" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            > /tmp/loom-test.log 2>&1 || { grep -E "error:|Test Case.*failed|XCTAssert" /tmp/loom-test.log | head -40; exit 1; }
-
       - name: 编译（真机，未签名）并打包
         run: |
           set -euo pipefail
@@ -147,6 +131,25 @@ jobs:
           name: Loom-unsigned-ipa
           path: Loom/Loom-unsigned.ipa
           retention-days: 14
+
+      - name: 单元测试（模拟器）
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPad')), ''))")
+          if [ -z "$UDID" ]; then
+            echo "找不到可用的 iPad 模拟器"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "使用模拟器 $UDID"
+          # 重置模拟器，避免镜像内 CoreText 字体缓存损坏导致的文字测量崩溃
+          xcrun simctl shutdown all || true
+          xcrun simctl erase all || true
+          cd Loom
+          xcodebuild test -project Loom.xcodeproj -scheme Loom -configuration Debug \
+            -destination "id=$UDID" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            > /tmp/loom-test.log 2>&1 || { grep -E "error:|Test Case.*failed|XCTAssert" /tmp/loom-test.log | head -40; exit 1; }
 
       - name: 失败时输出日志
         if: failure()
