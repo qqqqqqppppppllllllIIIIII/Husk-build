@@ -14,7 +14,7 @@ final class KernelTests: XCTestCase {
 
   func testBoxVolumeAndValidity() throws {
     let session = try ModelingSession()
-    let box = try session.addBox(sizeX: 60, sizeY: 40, sizeZ: 30,
+    let box = try session.addBox(withSizeX: 60, sizeY: 40, sizeZ: 30,
                                  originX: 0, originY: 0, originZ: 0)
     XCTAssertEqual(box.volume, 72_000, accuracy: 1e-6 * 72_000)
     XCTAssertTrue(box.valid)
@@ -30,7 +30,7 @@ final class KernelTests: XCTestCase {
 
   func testTessellationProducesRenderableMesh() throws {
     let session = try ModelingSession()
-    let box = try session.addBox(sizeX: 60, sizeY: 40, sizeZ: 30,
+    let box = try session.addBox(withSizeX: 60, sizeY: 40, sizeZ: 30,
                                  originX: 0, originY: 0, originZ: 0)
     let mesh = try session.meshBody(box.bodyId, linearDeflection: 0.05, angularDeflection: 0.35)
 
@@ -43,7 +43,7 @@ final class KernelTests: XCTestCase {
 
   func testBooleanFuseAndUndoRedo() throws {
     let session = try ModelingSession()
-    let box = try session.addBox(sizeX: 60, sizeY: 40, sizeZ: 30,
+    let box = try session.addBox(withSizeX: 60, sizeY: 40, sizeZ: 30,
                                  originX: 0, originY: 0, originZ: 0)
     let cylinder = try session.addCylinder(withRadius: 5, height: 40,
                                            originX: 30, originY: 20, originZ: -5)
@@ -68,12 +68,12 @@ final class KernelTests: XCTestCase {
     let remaining = session.bodies()
     XCTAssertEqual(remaining.count, 1)
     XCTAssertEqual(remaining.first?.volume ?? 0, 72_000, accuracy: 1e-6 * 72_000)
-    XCTAssertTrue(session.canRedo)
+    XCTAssertTrue(session.canRedo())
   }
 
   func testCutCreatesThroughHole() throws {
     let session = try ModelingSession()
-    let box = try session.addBox(sizeX: 60, sizeY: 40, sizeZ: 30,
+    let box = try session.addBox(withSizeX: 60, sizeY: 40, sizeZ: 30,
                                  originX: 0, originY: 0, originZ: 0)
     let cylinder = try session.addCylinder(withRadius: 5, height: 40,
                                            originX: 30, originY: 20, originZ: -5)
