@@ -35,10 +35,10 @@ final class KernelTests: XCTestCase {
     let mesh = try session.meshBody(box.bodyId, linearDeflection: 0.05, angularDeflection: 0.35)
 
     XCTAssertGreaterThan(mesh.triangleCount, 0)
-    XCTAssertEqual(mesh.normals.length, mesh.positions.length)
-    XCTAssertEqual(mesh.faceIndices.length, mesh.positions.length / 12)  // 3 float/顶点
-    XCTAssertGreaterThan(mesh.edgeSegments.length, 0)
-    XCTAssertEqual(mesh.edgeFlags.length, mesh.edgeSegments.length / 24)  // 6 float/段
+    XCTAssertEqual(mesh.normals.count, mesh.positions.count)
+    XCTAssertEqual(mesh.faceIndices.count, mesh.positions.count / 12)  // 3 float/顶点
+    XCTAssertGreaterThan(mesh.edgeSegments.count, 0)
+    XCTAssertEqual(mesh.edgeFlags.count, mesh.edgeSegments.count / 24)  // 6 float/段
   }
 
   func testBooleanFuseAndUndoRedo() throws {

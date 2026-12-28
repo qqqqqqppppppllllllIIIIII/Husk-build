@@ -202,7 +202,7 @@ final class DocumentModel: ObservableObject {
     triangleCount = newMeshes.values.reduce(0) { $0 + $1.triangleCount }
 
     for body in infos where materialByBody[body.id] == nil {
-      materialByBody[body.id] = .default
+      materialByBody[body.id] = MaterialPreset.default
     }
 
     canUndo = await service.canUndo

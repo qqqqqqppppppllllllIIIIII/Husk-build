@@ -1,5 +1,6 @@
 // LCBridge.h — 唯一的 ObjC++ 边界（02 §10）：OCCT 类型不出现在这里
 #import <Foundation/Foundation.h>
+#import <stdbool.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -25,7 +26,7 @@ typedef struct LCBounds {
   double maxX;
   double maxY;
   double maxZ;
-  BOOL valid;
+  bool valid;
 } LCBounds;
 
 typedef NS_ENUM(NSInteger, LCBooleanKind) {

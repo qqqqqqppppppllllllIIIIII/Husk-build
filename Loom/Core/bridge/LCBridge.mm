@@ -62,7 +62,7 @@ NSError *makeNSError(const cad::Error &error) {
 }
 
 LCBounds convertBounds(const cad::Bounds &bounds) {
-  LCBounds out{0, 0, 0, 0, 0, 0, NO};
+  LCBounds out{0, 0, 0, 0, 0, 0, false};
   if (!bounds.valid) return out;
   out.minX = bounds.min.x;
   out.minY = bounds.min.y;
@@ -70,7 +70,7 @@ LCBounds convertBounds(const cad::Bounds &bounds) {
   out.maxX = bounds.max.x;
   out.maxY = bounds.max.y;
   out.maxZ = bounds.max.z;
-  out.valid = YES;
+  out.valid = true;
   return out;
 }
 

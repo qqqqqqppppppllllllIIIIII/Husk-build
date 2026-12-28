@@ -24,7 +24,7 @@ public actor ModelingService {
 
   public func addBox(size: SIMD3<Double>, origin: SIMD3<Double>) throws -> BodyRef {
     do {
-      let info = try session.addBox(sizeX: size.x, sizeY: size.y, sizeZ: size.z,
+      let info = try session.addBox(withSizeX: size.x, sizeY: size.y, sizeZ: size.z,
                                     originX: origin.x, originY: origin.y, originZ: origin.z)
       return bodyRef(from: info)
     } catch {
@@ -35,7 +35,7 @@ public actor ModelingService {
   public func addCylinder(radius: Double, height: Double, origin: SIMD3<Double>) throws -> BodyRef {
     do {
       let info = try session.addCylinder(withRadius: radius, height: height,
-                                         originX: origin.x, originY: origin.y, originZ: origin.z)
+                                              originX: origin.x, originY: origin.y, originZ: origin.z)
       return bodyRef(from: info)
     } catch {
       throw transl(error)
@@ -66,8 +66,8 @@ public actor ModelingService {
 
   public var canUndo: Bool { session.canUndo() }
   public var canRedo: Bool { session.canRedo() }
-  public var undoDepth: Int { session.undoDepth() }
-  public var redoDepth: Int { session.redoDepth() }
+  public var undoDepth: Int { Int(session.undoDepth()) }
+  public var redoDepth: Int { Int(session.redoDepth()) }
   public var undoLabel: String { session.undoLabel() }
 
   // MARK: - 读取
@@ -120,31 +120,38 @@ public actor ModelingService {
     return .geometry(nsError.localizedDescription, detail: detail)
   }
 
-  private func floats(_ data: NSData) -> [Float] {
-    let count = data.length / MemoryLayout<Float>.size
+  private func floats(_ data: Data) -> [Float] {
+    let count = data.count / MemoryLayout<Float>.size
     guard count > 0 else { return [] }
     var out = [Float](repeating: 0, count: count)
     out.withUnsafeMutableBytes { raw in
       guard let base = raw.baseAddress else { return }
-      data.getBytes(base, length: count * MemoryLayout<Float>.size)
+      data.copyBytes(to: UnsafeMutableRawBufferPointer(start: base, count: count * MemoryLayout<Float>.size))
     }
     return out
   }
 
-  private func uint32s(_ data: NSData) -> [UInt32] {
-    let count = data.length / MemoryLayout<UInt32>.size
+  private func uint32s(_ data: Data) -> [UInt32] {
+    let count = data.count / MemoryLayout<UInt32>.size
     guard count > 0 else { return [] }
     var out = [UInt32](repeating: 0, count: count)
     out.withUnsafeMutableBytes { raw in
       guard let base = raw.baseAddress else { return }
-      data.getBytes(base, length: count * MemoryLayout<UInt32>.size)
+      data.copyBytes(to: UnsafeMutableRawBufferPointer(start: base, count: count * MemoryLayout<UInt32>.size))
     }
     return out
   }
 
-  private func bytes(_ data: NSData) -> [UInt8] {
-    let count = data.length
+  private func bytes(_ data: Data) -> [UInt8] {
+    let count = data.count
     guard count > 0 else { return [] }
+    var out = [UInt8](repeating: 0, count: count)
+    out.withUnsafeMutableBytes { raw in
+      guard let base = raw.baseAddress else { return }
+      data.copyBytes(to: UnsafeMutableRawBufferPointer(start: base, count: count))
+    }
+    return out
+  }
     var out = [UInt8](repeating: 0, count: count)
     out.withUnsafeMutableBytes { raw in
       guard let base = raw.baseAddress else { return }
