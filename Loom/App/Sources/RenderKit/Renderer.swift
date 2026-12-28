@@ -257,24 +257,39 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     targetSize = CGSize(width: width, height: height)
 
+    // MSAA 纹理必须是 .type2DMultisample（type2D + sampleCount>1 会被 Metal 拒绝）
+    let msaaColorDesc = MTLTextureDescriptor()
+    msaaColorDesc.textureType = .type2DMultisample
+    msaaColorDesc.pixelFormat = .rgba16Float
+    msaaColorDesc.width = width
+    msaaColorDesc.height = height
+    msaaColorDesc.usage = [.renderTarget]
+    msaaColorDesc.storageMode = .private
+    msaaColorDesc.sampleCount = sampleCount
+    msaaColor = device.makeTexture(descriptor: msaaColorDesc)
+
     let colorDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float,
                                                              width: width, height: height,
                                                              mipmapped: false)
     colorDesc.usage = [.renderTarget, .shaderRead]
     colorDesc.storageMode = .private
-    colorDesc.sampleCount = sampleCount
-    msaaColor = device.makeTexture(descriptor: colorDesc)
-    colorDesc.sampleCount = 1
     hdrColor = device.makeTexture(descriptor: colorDesc)
+
+    let msaaDepthDesc = MTLTextureDescriptor()
+    msaaDepthDesc.textureType = .type2DMultisample
+    msaaDepthDesc.pixelFormat = .depth32Float
+    msaaDepthDesc.width = width
+    msaaDepthDesc.height = height
+    msaaDepthDesc.usage = [.renderTarget]
+    msaaDepthDesc.storageMode = .private
+    msaaDepthDesc.sampleCount = sampleCount
+    msaaDepth = device.makeTexture(descriptor: msaaDepthDesc)
 
     let depthDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float,
                                                              width: width, height: height,
                                                              mipmapped: false)
     depthDesc.usage = [.renderTarget]
     depthDesc.storageMode = .private
-    depthDesc.sampleCount = sampleCount
-    msaaDepth = device.makeTexture(descriptor: depthDesc)
-    depthDesc.sampleCount = 1
     idDepth = device.makeTexture(descriptor: depthDesc)
 
     let idDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Uint,
