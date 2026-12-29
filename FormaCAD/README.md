@@ -7,3 +7,5 @@
 ## 云打包产物
 GitHub Actions `FormaCAD UI iOS unsigned IPA` 输出未签名 IPA（`FormaCAD-unsigned.ipa`）。
 安装方式：TrollStore 直装，或使用 Sideloadly / AltStore 以你自己的 Apple ID 签名后安装到 iPad。
+
+> 打包内嵌了 Material Icons 字体，零外链，iPad 完全离线打开图标与布局不依赖外网。
