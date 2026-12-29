@@ -1,0 +1,3124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FormaCAD · 文件与撤销系统 UI 原型</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <style>
+    :root {
+      --theme-color: #1F6BFF;
+      --theme-light: #EBF2FF;
+      --theme-dark: #154ECC;
+      --accent: #06B6D4;
+      --bg-color: #F3F5F9;
+      --card-bg: #FFFFFF;
+      --text-primary: #172033;
+      --text-secondary: #5B667A;
+      --text-tertiary: #8D97A8;
+      --border-color: #E4E8F0;
+      --success: #16A34A;
+      --success-bg: #ECFDF3;
+      --warning: #D97706;
+      --warning-bg: #FFFBEB;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --purple: #7C3AED;
+      --purple-bg: #F5F3FF;
+      --spacing-xs: 4px;
+      --spacing-sm: 8px;
+      --spacing-md: 12px;
+      --spacing-lg: 16px;
+      --spacing-xl: 24px;
+      --spacing-xxl: 40px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 999px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: #DDE4EF;
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, [onclick], summary, select, input[type="checkbox"], input[type="radio"], .clickable {
+      cursor: pointer;
+    }
+    button { font-family: inherit; }
+    .material-icons { font-size: 20px; vertical-align: middle; user-select: none; flex-shrink: 0; }
+
+    .app-container {
+      max-width: 768px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 0 24px 32px;
+      background: var(--bg-color);
+      position: relative;
+      overflow-x: hidden;
+      box-shadow: 0 0 40px rgba(23, 32, 51, 0.08);
+    }
+
+    /* 原型导览导航 */
+    .proto-nav {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(243, 245, 249, 0.96);
+      backdrop-filter: blur(14px);
+      padding: 14px 0 10px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 16px;
+    }
+    .proto-brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--theme-color), #06B6D4);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(31, 107, 255, 0.28);
+    }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: var(--text-secondary); }
+    .spec-chip {
+      font-size: 11px; color: var(--theme-color); background: var(--theme-light);
+      padding: 4px 10px; border-radius: var(--radius-full); font-weight: 600; white-space: nowrap;
+    }
+    .proto-tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .proto-tabs::-webkit-scrollbar { display: none; }
+    .proto-tab {
+      border: 1px solid var(--border-color); background: #fff; color: var(--text-secondary);
+      border-radius: var(--radius-full); padding: 7px 12px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .proto-tab .material-icons { font-size: 16px; }
+    .proto-tab:hover { border-color: #B7CCFF; color: var(--theme-color); }
+    .proto-tab.active {
+      background: var(--theme-color); border-color: var(--theme-color); color: #fff;
+      box-shadow: 0 4px 10px rgba(31, 107, 255, 0.22);
+    }
+
+    .screen { display: none; animation: fadeIn 0.22s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card-bg); border-radius: var(--radius-md);
+      border: 1px solid var(--border-color); box-shadow: 0 2px 8px rgba(23, 32, 51, 0.03);
+    }
+    .card-pad { padding: 16px; }
+    .section-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .section-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .space-between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .muted { color: var(--text-secondary); font-size: 12px; }
+    .tiny { color: var(--text-tertiary); font-size: 11px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px;
+      border-radius: var(--radius-full); font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .badge .material-icons { font-size: 13px; }
+    .badge-blue { background: var(--theme-light); color: var(--theme-color); }
+    .badge-green { background: var(--success-bg); color: var(--success); }
+    .badge-amber { background: var(--warning-bg); color: var(--warning); }
+    .badge-red { background: var(--danger-bg); color: var(--danger); }
+    .badge-purple { background: var(--purple-bg); color: var(--purple); }
+    .badge-gray { background: #F1F4F8; color: var(--text-secondary); }
+
+    .btn {
+      border: 1px solid var(--border-color); background: #fff; color: var(--text-primary);
+      padding: 7px 12px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: all 0.18s; white-space: nowrap;
+    }
+    .btn .material-icons { font-size: 17px; }
+    .btn:hover { background: #F6F8FC; border-color: #C9D5EA; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn:disabled:hover { background: #fff; border-color: var(--border-color); }
+    .btn-primary { background: var(--theme-color); border-color: var(--theme-color); color: #fff; }
+    .btn-primary:hover { background: var(--theme-dark); border-color: var(--theme-dark); }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #B91C1C; }
+    .btn-ghost { border-color: transparent; background: transparent; }
+    .btn-ghost:hover { background: #F1F4F8; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border-color);
+      background: #fff; display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-primary); transition: all 0.18s;
+    }
+    .icon-btn:hover { background: var(--theme-light); color: var(--theme-color); }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .seg { display: inline-flex; background: #EDF1F7; padding: 3px; border-radius: 10px; gap: 2px; flex-wrap: wrap; }
+    .seg button {
+      border: none; background: transparent; color: var(--text-secondary);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    }
+    .seg button.active { background: #fff; color: var(--theme-color); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .toggle {
+      position: relative; width: 38px; height: 22px; border-radius: 999px;
+      background: #CBD5E1; border: none; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+      border-radius: 50%; background: #fff; transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .toggle.on { background: var(--theme-color); }
+    .toggle.on::after { transform: translateX(16px); }
+
+    .input, .select {
+      width: 100%; padding: 9px 12px; border: 1px solid #D8DFEB; border-radius: 9px;
+      font-size: 13px; background: #fff; color: var(--text-primary); outline: none;
+      font-family: inherit;
+    }
+    .input:focus, .select:focus { border-color: var(--theme-color); box-shadow: 0 0 0 3px rgba(31,107,255,0.1); }
+    .form-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--text-secondary); }
+
+    pre.code-box {
+      background: #111827; color: #D1E3FF; padding: 12px; border-radius: 10px;
+      font-size: 11px; line-height: 1.55; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 250px;
+    }
+
+    /* ================= 工作台 ================= */
+    .cad-shell {
+      border-radius: var(--radius-lg); overflow: hidden; border: 1px solid #D4DCEB;
+      box-shadow: 0 10px 30px rgba(23, 32, 51, 0.10); background: #fff;
+    }
+    .cad-topbar {
+      height: 54px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+      background: #fff; border-bottom: 1px solid var(--border-color); gap: 8px;
+    }
+    .doc-title-btn {
+      border: none; background: transparent; text-align: left; padding: 4px 6px; border-radius: 8px;
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .doc-title-btn:hover { background: #F4F7FC; }
+    .doc-title-main { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 3px; }
+    .doc-title-main .material-icons { font-size: 15px; color: var(--text-tertiary); }
+    .doc-title-sub { font-size: 10px; color: var(--text-tertiary); }
+    .sync-pill {
+      border: 1px solid #CDEBD8; background: var(--success-bg); color: var(--success);
+      border-radius: var(--radius-full); padding: 4px 9px; font-size: 11px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .sync-pill.dirty { border-color: #FDE68A; background: var(--warning-bg); color: var(--warning); }
+    .sync-pill .material-icons { font-size: 14px; }
+
+    .viewport {
+      position: relative; height: 500px; overflow: hidden;
+      background: radial-gradient(circle at 45% 38%, #2C3E55 0%, #182230 58%, #101722 100%);
+    }
+    .viewport svg.scene-svg { width: 100%; height: 100%; display: block; }
+    .vp-float { position: absolute; z-index: 5; }
+    .pick-bar {
+      top: 12px; left: 12px; background: rgba(255,255,255,0.94); border-radius: 11px;
+      padding: 4px; display: flex; gap: 3px; box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+    }
+    .pick-btn {
+      border: none; background: transparent; padding: 5px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .pick-btn .material-icons { font-size: 15px; }
+    .pick-btn.active { background: var(--theme-color); color: #fff; }
+
+    .tool-rail {
+      right: 12px; top: 12px; width: 60px; background: rgba(255,255,255,0.96);
+      border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; gap: 4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.26);
+    }
+    .rail-btn {
+      border: none; background: transparent; border-radius: 10px; padding: 7px 2px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      color: var(--text-secondary); font-size: 10px; font-weight: 600;
+    }
+    .rail-btn .material-icons { font-size: 21px; }
+    .rail-btn:hover { background: #F1F5FB; color: var(--theme-color); }
+    .rail-btn.active { background: var(--theme-light); color: var(--theme-color); }
+
+    .vp-hud {
+      top: 54px; left: 12px; pointer-events: none;
+      background: rgba(15, 23, 42, 0.74); color: #E2E8F0; border: 1px solid rgba(255,255,255,0.12);
+      padding: 5px 12px; border-radius: var(--radius-full); font-size: 11px; white-space: nowrap;
+      backdrop-filter: blur(8px);
+    }
+    .dim-float {
+      background: rgba(15,23,42,0.82); color: #fff; border: 1px solid rgba(6,182,212,0.5);
+      border-radius: 10px; padding: 7px 10px; font-size: 11px; min-width: 118px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .dim-float .val { color: #67E8F9; font-size: 15px; font-weight: 700; }
+
+    .triad { bottom: 14px; left: 14px; opacity: 0.92; }
+    .vp-quick-actions { bottom: 14px; right: 84px; display: flex; gap: 6px; }
+    .dark-chip {
+      background: rgba(15,23,42,0.78); color: #E2E8F0; border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 9px; padding: 6px 10px; font-size: 11px; display: flex; align-items: center; gap: 4px;
+    }
+    .dark-chip:hover { background: rgba(31,107,255,0.8); }
+
+    .sketch-bar {
+      left: 50%; bottom: 14px; transform: translateX(-50%);
+      background: rgba(255,255,255,0.97); border-radius: 13px; padding: 6px;
+      display: none; gap: 4px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); z-index: 8;
+      white-space: nowrap;
+    }
+    .sketch-bar.show { display: flex; }
+
+    .preview-banner {
+      display: none; position: absolute; top: 88px; left: 12px;
+      z-index: 10; background: #FFFBEB; color: #92400E; border: 1px solid #FCD34D;
+      border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2); align-items: center; gap: 10px; white-space: nowrap;
+    }
+    .preview-banner.show { display: flex; }
+
+    .cad-bottom-bar {
+      min-height: 58px; background: #fff; padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-top: 1px solid var(--border-color);
+    }
+    .undo-btn-label { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
+
+    .context-panel { padding: 12px 14px; background: #F8FAFD; border-top: 1px solid var(--border-color); }
+
+    /* ================= 文件管理 ================= */
+    .files-header { padding: 18px 16px 12px; display: flex; align-items: center; justify-content: space-between; }
+    .files-toolbar { padding: 0 16px 12px; display: flex; gap: 8px; align-items: center; }
+    .files-layout { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 12px; align-items: start; }
+    .loc-card { padding: 10px 8px; position: sticky; top: 122px; }
+    .loc-group { font-size: 10px; font-weight: 700; color: var(--text-tertiary); padding: 8px 8px 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .loc-item {
+      border: none; width: 100%; background: transparent; text-align: left; border-radius: 8px;
+      padding: 7px 8px; font-size: 12px; color: var(--text-secondary); font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 2px;
+    }
+    .loc-item:hover { background: #F4F7FC; }
+    .loc-item.active { background: var(--theme-light); color: var(--theme-color); }
+    .loc-item .material-icons { font-size: 16px; }
+    .loc-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .quota-box { margin: 8px 4px 2px; padding: 10px; background: #F6F8FC; border-radius: 10px; }
+    .progress-track { height: 5px; background: #E2E8F0; border-radius: 99px; overflow: hidden; margin: 6px 0; }
+    .progress-fill { height: 100%; background: var(--theme-color); border-radius: 99px; transition: width 0.3s; }
+
+    .card { min-width: 0; }
+    .files-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .files-grid.list-view { grid-template-columns: 1fr; }
+    .file-card { overflow: hidden; transition: all 0.18s; position: relative; }
+    .file-card:hover { border-color: #B7CCFF; box-shadow: 0 6px 18px rgba(31,107,255,0.08); }
+    .file-thumb {
+      height: 104px; position: relative; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #EAF1FF 0%, #DCE9FF 100%); color: #3B7BFF;
+    }
+    .file-thumb .material-icons.big { font-size: 44px; opacity: 0.85; }
+    .file-thumb.tint-2 { background: linear-gradient(135deg, #E8FAF5, #D4F3E8); color: #0D9488; }
+    .file-thumb.tint-3 { background: linear-gradient(135deg, #F3EEFF, #E4D8FF); color: #7C3AED; }
+    .file-thumb.tint-4 { background: linear-gradient(135deg, #FFF4E5, #FFE4C2); color: #EA580C; }
+    .cloud-badge { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.94); }
+    .format-tag { position: absolute; bottom: 8px; left: 8px; background: rgba(15,23,42,0.65); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 5px; }
+    .file-body { padding: 11px 12px; }
+    .file-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-meta { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+    .file-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 6px; }
+    .files-grid.list-view .file-card { display: flex; align-items: center; }
+    .files-grid.list-view .file-thumb { width: 110px; height: 92px; flex-shrink: 0; }
+    .files-grid.list-view .file-body { flex: 1; display: flex; align-items: center; justify-content: space-between; }
+    .files-grid.list-view .file-actions { margin-top: 0; }
+
+    /* ================= 自动保存与版本 ================= */
+    .autosave-hero {
+      padding: 16px; border-radius: var(--radius-md); color: #fff;
+      background: linear-gradient(135deg, #1652D9 0%, #1F6BFF 55%, #0891B2 100%);
+      margin-bottom: 14px; box-shadow: 0 8px 24px rgba(31,107,255,0.22);
+    }
+    .autosave-hero.warn { background: linear-gradient(135deg, #B45309, #D97706); }
+    .autosave-hero.danger { background: linear-gradient(135deg, #B91C1C, #DC2626); }
+    .autosave-hero.neutral { background: linear-gradient(135deg, #334155, #475569); }
+    .hero-icon {
+      width: 46px; height: 46px; border-radius: 13px; background: rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .hero-icon .material-icons { font-size: 28px; }
+    .state-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .state-chip {
+      border: 1px solid var(--border-color); background: #fff; color: var(--text-secondary);
+      border-radius: var(--radius-full); padding: 5px 11px; font-size: 11px; font-weight: 600;
+    }
+    .state-chip.active { background: #172033; color: #fff; border-color: #172033; }
+
+    .pipeline {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px;
+    }
+    .pipe-step {
+      border: 1px solid var(--border-color); background: #FAFBFD; border-radius: 10px;
+      padding: 9px 6px; text-align: center; font-size: 11px; color: var(--text-secondary);
+      transition: all 0.25s; position: relative;
+    }
+    .pipe-step .step-num {
+      width: 22px; height: 22px; margin: 0 auto 5px; border-radius: 50%; background: #E2E8F0;
+      color: #475569; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px;
+    }
+    .pipe-step.active { background: var(--theme-light); border-color: var(--theme-color); color: var(--theme-color); transform: translateY(-2px); }
+    .pipe-step.active .step-num { background: var(--theme-color); color: #fff; }
+    .pipe-step.done .step-num { background: var(--success); color: #fff; }
+
+    .version-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+    .version-list { max-height: 480px; overflow-y: auto; padding: 8px; }
+    .ver-item {
+      padding: 10px; border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+      display: flex; gap: 9px; margin-bottom: 4px; transition: all 0.15s;
+    }
+    .ver-item:hover { background: #F6F8FC; }
+    .ver-item.selected { background: var(--theme-light); border-color: #BFDBFE; }
+    .ver-dot-col { display: flex; flex-direction: column; align-items: center; width: 18px; flex-shrink: 0; }
+    .ver-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--theme-color); margin-top: 5px; }
+    .ver-dot.milestone { background: var(--purple); box-shadow: 0 0 0 4px rgba(124,58,237,0.14); }
+    .ver-dot.checkpoint { background: #94A3B8; }
+    .ver-dot.conflict { background: var(--warning); box-shadow: 0 0 0 4px rgba(217,119,6,0.16); }
+    .ver-line { width: 2px; flex: 1; min-height: 16px; background: #E2E8F0; margin-top: 4px; }
+
+    .diff-box { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+
+    /* ================= 撤销栈 ================= */
+    .undo-topbar { padding: 14px; margin-bottom: 12px; }
+    .undo-layout { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 12px; align-items: start; }
+    .cmd-list { max-height: 530px; overflow-y: auto; padding: 8px; }
+    .cmd-item {
+      border: 1px solid transparent; border-radius: 11px; padding: 9px 10px; margin-bottom: 5px;
+      cursor: pointer; transition: all 0.15s; display: flex; gap: 9px; align-items: flex-start;
+    }
+    .cmd-item:hover { background: #F6F8FC; }
+    .cmd-item.selected { background: var(--theme-light); border-color: #BFDBFE; }
+    .cmd-item.redo-pending { opacity: 0.48; background: repeating-linear-gradient(-45deg, #FAFBFD, #FAFBFD 6px, #F1F5F9 6px, #F1F5F9 12px); }
+    .cmd-icon {
+      width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .cmd-icon .material-icons { font-size: 17px; }
+    .cmd-icon.modeling { background: var(--theme-light); color: var(--theme-color); }
+    .cmd-icon.sketch { background: var(--purple-bg); color: var(--purple); }
+    .cmd-icon.constraint { background: #ECFEFF; color: #0891B2; }
+    .cmd-title { font-size: 12px; font-weight: 600; line-height: 1.35; }
+    .cmd-meta { font-size: 10px; color: var(--text-tertiary); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .branch-banner {
+      background: var(--warning-bg); border: 1px solid #FDE68A; color: #92400E;
+      padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 10px;
+    }
+    .kv-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #F1F5F9; font-size: 12px; gap: 8px; }
+    .kv-row:last-child { border-bottom: none; }
+
+    /* ================= 存储与类图 ================= */
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .sub-panel { display: none; }
+    .sub-panel.active { display: block; }
+    .pkg-layout { display: grid; grid-template-columns: minmax(0, 265px) minmax(0, 1fr); gap: 12px; align-items: start; }
+    .tree-list { padding: 8px; }
+    .tree-item {
+      padding: 8px 9px; border-radius: 8px; font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .tree-item:hover { background: #F4F7FC; }
+    .tree-item.selected { background: var(--theme-light); color: var(--theme-color); font-weight: 600; }
+    .tree-item .material-icons { font-size: 17px; color: #64748B; }
+    .tree-item.selected .material-icons { color: var(--theme-color); }
+
+    .diagram-wrap { overflow-x: auto; background: #FAFCFF; border: 1px dashed #CBD5E1; border-radius: 12px; padding: 10px; }
+    .diagram-canvas { transition: width 0.2s; }
+    .diagram-canvas svg { width: 100%; height: auto; display: block; }
+
+    .flow-vertical { display: flex; flex-direction: column; gap: 8px; }
+    .flow-node {
+      border: 1px solid var(--border-color); border-radius: 11px; padding: 11px 12px;
+      display: flex; align-items: center; gap: 10px; background: #fff; transition: all 0.2s;
+    }
+    .flow-node.active { border-color: var(--theme-color); background: var(--theme-light); box-shadow: 0 0 0 3px rgba(31,107,255,0.1); }
+    .flow-node.fail { border-color: var(--warning); background: var(--warning-bg); }
+    .flow-node.ok { border-color: #86EFAC; background: var(--success-bg); }
+    .flow-num {
+      width: 28px; height: 28px; border-radius: 50%; background: #EEF2F7; color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* ================= 弹窗与 Toast ================= */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.46);
+      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+      backdrop-filter: blur(3px);
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto;
+      background: #fff; border-radius: 18px; padding: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.26); animation: fadeIn 0.18s ease;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+    .modal-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+    .radio-row {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
+      border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 8px;
+    }
+    .radio-row:has(input:checked) { border-color: var(--theme-color); background: var(--theme-light); }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+      background: rgba(17, 24, 39, 0.92); color: #fff; padding: 11px 18px; border-radius: 12px;
+      font-size: 13px; z-index: 2000; opacity: 0; pointer-events: none; transition: all 0.25s;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.25); max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 700px) {
+      .app-container { padding: 0 12px 24px; }
+      .files-layout { grid-template-columns: 1fr; }
+      .loc-card { position: static; display: flex; flex-wrap: wrap; gap: 4px; }
+      .loc-group, .quota-box { display: none; }
+      .loc-item { width: auto; }
+      .version-grid, .undo-layout, .pkg-layout, .files-grid { grid-template-columns: minmax(0, 1fr); }
+      .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cad-topbar { height: auto; min-height: 50px; flex-wrap: wrap; padding: 8px; }
+      .doc-title-sub, .sync-pill { display: none; }
+      .cad-topbar > div:last-child .btn { padding: 5px 7px; font-size: 0; gap: 0; }
+      .cad-topbar > div:last-child .btn .material-icons { font-size: 18px; }
+      .cad-bottom-bar { flex-wrap: wrap; }
+      .sketch-bar { max-width: 94%; overflow-x: auto; }
+      .dim-float { left: auto !important; right: 84px; top: 100px !important; }
+      .files-grid.list-view .file-card { display: block; }
+      .files-grid.list-view .file-thumb { width: 100%; height: 92px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- 原型评审导览 -->
+  <div class="proto-nav">
+    <div class="proto-brand">
+      <div class="brand-left">
+        <div class="brand-logo"><span class="material-icons">hexagon</span></div>
+        <div>
+          <div class="brand-title">FormaCAD · 文件与撤销系统</div>
+          <div class="brand-sub">原创 iPad 直接建模 · 文件 / 版本 / 撤销 / iCloud 原型</div>
+        </div>
+      </div>
+      <span class="spec-chip">iPad · 高保真 · 768pt</span>
+    </div>
+    <div class="proto-tabs">
+      <button class="proto-tab active" data-tab="workspace" onclick="switchTab('workspace')"><span class="material-icons">view_in_ar</span>工作台</button>
+      <button class="proto-tab" data-tab="files" onclick="switchTab('files')"><span class="material-icons">folder</span>文件管理</button>
+      <button class="proto-tab" data-tab="autosave" onclick="switchTab('autosave')"><span class="material-icons">cloud_sync</span>自动保存与版本</button>
+      <button class="proto-tab" data-tab="undo" onclick="switchTab('undo')"><span class="material-icons">history</span>撤销与命令</button>
+      <button class="proto-tab" data-tab="storage" onclick="switchTab('storage')"><span class="material-icons">account_tree</span>存储与类图</button>
+    </div>
+  </div>
+
+  <!-- ================= 1. 建模工作台 ================= -->
+  <section class="screen active" id="screen-workspace">
+    <div class="cad-shell">
+      <div class="cad-topbar">
+        <div class="row" style="min-width:0;">
+          <button class="icon-btn" onclick="switchTab('files')" title="打开文件管理"><span class="material-icons">folder_open</span></button>
+          <button class="doc-title-btn" onclick="openDocInfoModal()">
+            <span class="doc-title-main"><span id="wsDocName">精密支架_A</span><span class="material-icons">expand_more</span></span>
+            <span class="doc-title-sub mono" id="wsDocSub">.cadoc · r142 · 单位 mm</span>
+          </button>
+        </div>
+        <div class="row">
+          <button class="sync-pill" id="wsSyncPill" onclick="switchTab('autosave')" title="查看同步状态">
+            <span class="material-icons" id="wsSyncIcon">cloud_done</span><span id="wsSyncText">已同步 iCloud</span>
+          </button>
+          <button class="icon-btn" id="wsUndoBtn" onclick="doUndo()" title="撤销 (⌘Z)"><span class="material-icons">undo</span></button>
+          <button class="icon-btn" id="wsRedoBtn" onclick="doRedo()" title="重做 (⇧⌘Z)"><span class="material-icons">redo</span></button>
+          <button class="btn btn-sm" onclick="switchTab('undo')"><span class="material-icons">history</span>历史</button>
+          <button class="btn btn-sm" onclick="openQuickVersionModal()"><span class="material-icons">schedule</span>版本</button>
+        </div>
+      </div>
+
+      <div class="viewport">
+        <div class="vp-float pick-bar">
+          <button class="pick-btn active" data-pick="face" onclick="setPickMode('face')"><span class="material-icons">crop_square</span>面</button>
+          <button class="pick-btn" data-pick="edge" onclick="setPickMode('edge')"><span class="material-icons">timeline</span>边</button>
+          <button class="pick-btn" data-pick="point" onclick="setPickMode('point')"><span class="material-icons">radio_button_checked</span>点</button>
+        </div>
+
+        <div class="vp-float vp-hud" id="vpHud">已选中：顶面 Face #12 · 可直接推拉</div>
+
+        <div class="preview-banner" id="previewBanner">
+          <span class="material-icons" style="font-size:16px;">visibility</span>
+          <span id="previewBannerText">正在预览历史版本</span>
+          <button class="btn btn-sm" onclick="exitVersionPreview()">退出预览</button>
+        </div>
+
+        <svg class="scene-svg" viewBox="0 0 720 500" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="gridSmall" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+            </pattern>
+            <pattern id="gridBig" width="120" height="120" patternUnits="userSpaceOnUse">
+              <rect width="120" height="120" fill="url(#gridSmall)"/>
+              <path d="M 120 0 L 0 0 0 120" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="1"/>
+            </pattern>
+            <linearGradient id="topFace" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#CBD5E1"/><stop offset="100%" stop-color="#94A3B8"/>
+            </linearGradient>
+            <linearGradient id="leftFace" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#64748B"/><stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <linearGradient id="rightFace" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#94A3B8"/><stop offset="100%" stop-color="#64748B"/>
+            </linearGradient>
+            <linearGradient id="selectedFace" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.88"/><stop offset="100%" stop-color="#0284C7" stop-opacity="0.88"/>
+            </linearGradient>
+            <linearGradient id="cylFace" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#64748B"/><stop offset="45%" stop-color="#CBD5E1"/><stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+          </defs>
+          <rect width="720" height="500" fill="url(#gridBig)"/>
+          <ellipse cx="345" cy="392" rx="210" ry="46" fill="rgba(0,0,0,0.28)"/>
+
+          <!-- 底板 -->
+          <g stroke="#334155" stroke-width="1.3" stroke-linejoin="round">
+            <polygon points="150,315 345,220 545,310 350,410" fill="url(#topFace)"/>
+            <polygon points="150,315 350,410 350,452 150,356" fill="url(#leftFace)"/>
+            <polygon points="350,410 545,310 545,352 350,452" fill="url(#rightFace)"/>
+          </g>
+
+          <!-- 立板（拉伸体） -->
+          <g id="wallGroup" stroke="#334155" stroke-width="1.3" stroke-linejoin="round">
+            <polygon id="wallLeft" points="230,272 300,239 300,135 230,168" fill="url(#leftFace)"/>
+            <polygon id="wallRight" points="300,239 458,164 458,60 300,135" fill="url(#selectedFace)"/>
+            <polygon id="wallTop" points="230,168 300,135 458,60 388,93" fill="url(#topFace)"/>
+            <!-- 圆角高亮 -->
+            <path id="filletHighlight" d="M 454,65 L 304,137" stroke="#F59E0B" stroke-width="3.5" fill="none" opacity="0.9"/>
+          </g>
+
+          <!-- 孔特征（布尔差） -->
+          <g id="holeGroup">
+            <ellipse cx="379" cy="152" rx="31" ry="16" transform="rotate(-24 379 152)" fill="#0F172A" stroke="#475569" stroke-width="2"/>
+            <ellipse cx="379" cy="157" rx="24" ry="12" transform="rotate(-24 379 157)" fill="#1E293B"/>
+          </g>
+
+          <!-- 推拉 Gizmo -->
+          <g id="gizmoGroup">
+            <line x1="380" y1="148" x2="380" y2="78" stroke="#38BDF8" stroke-width="3"/>
+            <polygon points="380,64 371,82 389,82" fill="#38BDF8"/>
+            <circle cx="380" cy="148" r="5" fill="#fff"/>
+            <!-- 尺寸标注线 -->
+            <line x1="490" y1="74" x2="490" y2="176" stroke="#22D3EE" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <line x1="478" y1="74" x2="504" y2="74" stroke="#22D3EE" stroke-width="2"/>
+            <line x1="478" y1="176" x2="504" y2="176" stroke="#22D3EE" stroke-width="2"/>
+          </g>
+
+          <!-- 选中边与顶点标记 -->
+          <g id="edgeSelectionMark" style="display:none;">
+            <line x1="230" y1="168" x2="300" y2="135" stroke="#FB923C" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <g id="pointSelectionMark" style="display:none;">
+            <circle cx="300" cy="135" r="11" fill="none" stroke="#fff" stroke-width="2"/>
+            <circle cx="300" cy="135" r="5" fill="#FB923C"/>
+          </g>
+        </svg>
+
+        <!-- 尺寸浮签（可点击输入精确数值） -->
+        <div class="vp-float dim-float clickable" style="top: 88px; left: calc(50% + 126px);" onclick="openDimensionModal()" title="点击输入精确数值">
+          <div class="tiny" style="color:#94A3B8;">拉伸高度 · 点击编辑</div>
+          <div class="val" id="dimFloatVal">42.0 mm</div>
+        </div>
+
+        <div class="vp-float tool-rail">
+          <button class="rail-btn active" data-tool="select" onclick="selectTool('select')"><span class="material-icons">near_me</span>选择</button>
+          <button class="rail-btn" data-tool="sketch" onclick="selectTool('sketch')"><span class="material-icons">draw</span>草图</button>
+          <button class="rail-btn" data-tool="extrude" onclick="selectTool('extrude')"><span class="material-icons">vertical_align_top</span>拉伸</button>
+          <button class="rail-btn" data-tool="boolean" onclick="quickModelingTool('boolean')"><span class="material-icons">call_merge</span>布尔</button>
+          <button class="rail-btn" data-tool="fillet" onclick="quickModelingTool('fillet')"><span class="material-icons">rounded_corner</span>圆角</button>
+          <button class="rail-btn" data-tool="shell" onclick="quickModelingTool('shell')"><span class="material-icons">layers</span>抽壳</button>
+        </div>
+
+        <div class="vp-float triad">
+          <svg width="68" height="68" viewBox="0 0 68 68">
+            <circle cx="34" cy="34" r="30" fill="rgba(15,23,42,0.5)" stroke="rgba(255,255,255,0.14)"/>
+            <line x1="34" y1="34" x2="56" y2="42" stroke="#EF4444" stroke-width="2.5"/><text x="58" y="47" fill="#EF4444" font-size="11" font-weight="700">X</text>
+            <line x1="34" y1="34" x2="15" y2="44" stroke="#22C55E" stroke-width="2.5"/><text x="5" y="49" fill="#22C55E" font-size="11" font-weight="700">Y</text>
+            <line x1="34" y1="34" x2="34" y2="10" stroke="#3B82F6" stroke-width="2.5"/><text x="30" y="9" fill="#60A5FA" font-size="11" font-weight="700">Z</text>
+          </svg>
+        </div>
+
+        <div class="vp-float vp-quick-actions" id="vpQuickActions">
+          <button class="dark-chip" onclick="showToast('视图已切换为等轴测标准视角')"><span class="material-icons" style="font-size:15px;">3d_rotation</span>等轴测</button>
+          <button class="dark-chip" onclick="switchTab('storage')"><span class="material-icons" style="font-size:15px;">data_object</span>文件结构</button>
+        </div>
+
+        <div class="vp-float sketch-bar" id="sketchBar">
+          <button class="btn btn-sm" onclick="runNewCommandFromTemplate('sketch_circle')"><span class="material-icons">radio_button_unchecked</span>圆</button>
+          <button class="btn btn-sm" onclick="runNewCommandFromTemplate('sketch_line')"><span class="material-icons">show_chart</span>直线</button>
+          <button class="btn btn-sm" onclick="runNewCommandFromTemplate('constraint_h')"><span class="material-icons">horizontal_rule</span>水平约束</button>
+          <button class="btn btn-sm" onclick="openDimensionModal()"><span class="material-icons">straighten</span>尺寸约束</button>
+          <button class="btn btn-primary btn-sm" onclick="exitSketch()"><span class="material-icons">check</span>完成草图</button>
+        </div>
+      </div>
+
+      <div class="context-panel" id="contextPanel">
+        <div class="row space-between wrap">
+          <div>
+            <div style="font-size:13px;font-weight:700;">直接选择模式</div>
+            <div class="muted">Apple Pencil 选择面 / 边 / 点 · 手指单指旋转视图 · 点击尺寸数字精确输入</div>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="selectTool('extrude')">推拉选中面</button>
+        </div>
+      </div>
+
+      <div class="cad-bottom-bar">
+        <div class="row">
+          <button class="btn" id="bottomUndoBtn" onclick="doUndo()"><span class="material-icons">undo</span><span class="undo-btn-label" id="undoLabel">撤销</span></button>
+          <button class="btn" id="bottomRedoBtn" onclick="doRedo()"><span class="material-icons">redo</span><span class="undo-btn-label" id="redoLabel">重做</span></button>
+        </div>
+        <div class="row" style="gap:6px;">
+          <span class="tiny mono" id="stepCounter">9 / 9 步</span>
+          <button class="btn btn-sm" onclick="switchTab('undo')">查看栈</button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="manualSave()"><span class="material-icons">save</span>立即保存</button>
+      </div>
+    </div>
+
+    <div class="card card-pad" style="margin-top:12px;">
+      <div class="section-title">原型交互提示</div>
+      <div class="section-sub" style="line-height:1.7; margin-top:6px;">
+        试试：① 点击右侧「拉伸」输入距离生成建模命令；② 进入「草图」添加几何或约束；③ 点击画面上的蓝色尺寸标签输入精确数值；
+        ④ 在「撤销与命令」中回退几步再执行新命令，观察重做分支截断保护；⑤ 在「文件管理」切换 iCloud / 本地存储位置。
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2. 文件与 iCloud 管理 ================= -->
+  <section class="screen" id="screen-files">
+    <div class="card">
+      <div class="files-header">
+        <div>
+          <div style="font-size:21px;font-weight:800;">文件</div>
+          <div class="section-sub">统一浏览 iCloud Drive、本机沙盒与外接存储</div>
+        </div>
+        <div class="row">
+          <span class="badge badge-green"><span class="material-icons">cloud_done</span>iCloud 已连接</span>
+          <button class="btn btn-primary" onclick="openNewFileModal()"><span class="material-icons">add</span>新建</button>
+        </div>
+      </div>
+      <div class="files-toolbar">
+        <div style="flex:1; position:relative;">
+          <input class="input" id="fileSearch" placeholder="搜索项目、标签或格式…" oninput="renderFiles()">
+        </div>
+        <button class="icon-btn" id="viewModeBtn" onclick="toggleFileView()" title="切换网格/列表视图"><span class="material-icons">grid_view</span></button>
+      </div>
+
+      <div style="padding:0 16px 16px;">
+        <div class="files-layout">
+          <div class="card loc-card" id="locationList">
+            <div class="loc-group">位置</div>
+            <button class="loc-item active" data-loc="recent" onclick="setLocation('recent')"><span class="loc-left"><span class="material-icons">schedule</span>最近项目</span></button>
+            <button class="loc-item" data-loc="icloud" onclick="setLocation('icloud')"><span class="loc-left"><span class="material-icons">cloud</span>iCloud Drive</span><span class="tiny">6</span></button>
+            <button class="loc-item" data-loc="shared" onclick="setLocation('shared')"><span class="loc-left"><span class="material-icons">group</span>共享给我</span><span class="tiny">1</span></button>
+            <button class="loc-group">本机存储</button>
+            <button class="loc-item" data-loc="local" onclick="setLocation('local')"><span class="loc-left"><span class="material-icons">tablet_mac</span>我的 iPad</span></button>
+            <button class="loc-item" data-loc="offline" onclick="setLocation('offline')"><span class="loc-left"><span class="material-icons">offline_pin</span>离线可用</span></button>
+            <div class="loc-group">标签</div>
+            <button class="loc-item" data-loc="tag-machining" onclick="setLocation('tag-machining')"><span class="loc-left"><span class="badge badge-blue" style="padding:3px;">●</span>机加工</span></button>
+            <button class="loc-item" data-loc="tag-print" onclick="setLocation('tag-print')"><span class="loc-left"><span class="badge badge-green" style="padding:3px;">●</span>3D 打印</span></button>
+            <div class="quota-box">
+              <div class="tiny">iCloud 用量</div>
+              <div style="font-size:12px;font-weight:700;">2.4 / 5 GB</div>
+              <div class="progress-track"><div class="progress-fill" style="width:48%;"></div></div>
+              <div class="tiny" style="margin-top:6px;">本地缓存 186 MB</div>
+              <button class="btn btn-sm" style="width:100%;margin-top:6px;" onclick="showToast('已清理 186 MB 可重新下载的本地缓存')">清理缓存</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="row space-between" style="margin-bottom:10px;padding:0 2px;">
+              <div class="row" style="gap:4px;font-size:12px;font-weight:600;color:var(--text-secondary);">
+                <span class="material-icons" style="font-size:16px;">cloud</span><span id="locBreadcrumb">iCloud Drive / 最近项目</span>
+              </div>
+              <span class="tiny" id="fileCountLabel">7 个项目</span>
+            </div>
+            <div class="files-grid" id="filesGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad" style="margin-top:12px;">
+      <div class="row space-between wrap" style="gap:8px;">
+        <div>
+          <div class="section-title" style="font-size:13px;">云存储一致性策略</div>
+          <div class="section-sub">所有写入通过 NSFileCoordinator 原子替换单个 .cadoc 容器；打开云端占位文件前自动触发下载。</div>
+        </div>
+        <button class="btn btn-sm" onclick="switchTab('autosave')">查看冲突演示<span class="material-icons">chevron_right</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3. 自动保存与版本 ================= -->
+  <section class="screen" id="screen-autosave">
+    <div class="row space-between" style="margin-bottom:8px;">
+      <div class="section-title">状态预览模拟器</div>
+      <span class="tiny">点击切换查看异常与边界状态 UI</span>
+    </div>
+    <div class="state-chips" id="saveStateChips">
+      <button class="state-chip active" data-state="normal" onclick="setSaveSimState('normal')">正常已同步</button>
+      <button class="state-chip" data-state="saving" onclick="setSaveSimState('saving')">正在写入</button>
+      <button class="state-chip" data-state="offline" onclick="setSaveSimState('offline')">离线队列</button>
+      <button class="state-chip" data-state="conflict" onclick="setSaveSimState('conflict')">版本冲突</button>
+      <button class="state-chip" data-state="error" onclick="setSaveSimState('error')">写入失败</button>
+    </div>
+
+    <div class="autosave-hero" id="saveHero">
+      <div class="row space-between">
+        <div class="row">
+          <div class="hero-icon"><span class="material-icons" id="saveHeroIcon">cloud_done</span></div>
+          <div>
+            <div style="font-size:17px;font-weight:800;" id="saveHeroTitle">已自动保存并同步到 iCloud</div>
+            <div style="font-size:12px;opacity:0.88;" id="saveHeroDesc">精密支架_A.cadoc · 修订 r142 · 1.84 MB · 最近保存 21:24:06</div>
+          </div>
+        </div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.3);" onclick="manualSave()">立即保存</button>
+      </div>
+    </div>
+
+    <div class="card card-pad" id="conflictCard" style="display:none;border-color:#FCD34D;background:#FFFBEB;margin-bottom:12px;">
+      <div class="row space-between wrap">
+        <div>
+          <div class="section-title" style="font-size:14px;color:#92400E;"><span class="material-icons">warning</span>检测到另一台设备的并发修改</div>
+          <div class="section-sub" style="color:#92400E;">iCloud 返回两个文件版本（NSFileVersion）。系统不静默覆盖任何一方，冲突版本均已保留。</div>
+        </div>
+      </div>
+      <div class="version-grid" style="margin-top:10px;">
+        <div class="card card-pad" style="background:#fff;">
+          <div class="badge badge-blue">本机版本 · 你的 iPad Pro</div>
+          <div style="font-size:14px;font-weight:700;margin-top:8px;">修订 r142 · 1.84 MB</div>
+          <div class="muted" style="margin-top:4px;">新增：圆角 R3、尺寸约束 42 mm · 21:23 保存</div>
+          <button class="btn btn-sm" style="margin-top:10px;width:100%;" onclick="resolveConflict('local')">保留本机为当前版本</button>
+        </div>
+        <div class="card card-pad" style="background:#fff;">
+          <div class="badge badge-purple">云端版本 · MacBook Pro</div>
+          <div style="font-size:14px;font-weight:700;margin-top:8px;">修订 r141-mac · 1.86 MB</div>
+          <div class="muted" style="margin-top:4px;">修改：孔径 Ø16 → Ø18、删除 1 条草图 · 21:22 保存</div>
+          <button class="btn btn-sm" style="margin-top:10px;width:100%;" onclick="resolveConflict('remote')">保留云端为当前版本</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="resolveConflict('both')"><span class="material-icons">call_split</span>两者都保留：云端版另存为独立分支副本（推荐）</button>
+    </div>
+
+    <div class="card card-pad">
+      <div class="row space-between wrap">
+        <div class="section-title"><span class="material-icons">autorenew</span>自动保存策略</div>
+        <div class="row">
+          <span class="muted">启用自动保存</span>
+          <button class="toggle on" id="autoSaveToggle" onclick="toggleAutoSave(this)"></button>
+        </div>
+      </div>
+      <div class="row space-between wrap" style="margin-top:12px;">
+        <div class="row">
+          <span class="muted">检查间隔</span>
+          <div class="seg" id="autosaveIntervalSeg">
+            <button onclick="setAutosaveInterval(this,'15 秒')">15 秒</button>
+            <button class="active" onclick="setAutosaveInterval(this,'30 秒')">30 秒</button>
+            <button onclick="setAutosaveInterval(this,'60 秒')">60 秒</button>
+            <button onclick="setAutosaveInterval(this,'仅手动')">仅手动</button>
+          </div>
+        </div>
+        <span class="badge badge-blue" id="autosaveNextBadge">下次检查约 18 秒后</span>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="row space-between" style="padding:7px 0;"><span style="font-size:12px;">仅在存在未落盘变更（dirty flag）时写入</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+        <div class="row space-between" style="padding:7px 0;"><span style="font-size:12px;">切入后台时立即完成一次安全快照</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+        <div class="row space-between" style="padding:7px 0;"><span style="font-size:12px;">本地保留最近 20 个崩溃恢复检查点</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <div class="row space-between">
+          <div class="section-title" style="font-size:13px;">原子写入管线（点击模拟）</div>
+          <button class="btn btn-sm btn-primary" id="runPipeBtn" onclick="runPipelineDemo()"><span class="material-icons">play_arrow</span>播放保存流程</button>
+        </div>
+        <div class="pipeline" id="savePipeline">
+          <div class="pipe-step"><div class="step-num">1</div>脏检查与<br>一致性快照</div>
+          <div class="pipe-step"><div class="step-num">2</div>写入本地<br>恢复副本</div>
+          <div class="pipe-step"><div class="step-num">3</div>临时文件<br>fsync 落盘</div>
+          <div class="pipe-step"><div class="step-num">4</div>原子 rename<br>替换目标</div>
+          <div class="pipe-step"><div class="step-num">5</div>iCloud 协调<br>上传同步</div>
+        </div>
+        <div class="section-sub" id="pipeDesc" style="margin-top:8px;padding:8px 10px;background:#F8FAFC;border-radius:8px;">
+          提示：临时文件与目标文件必须位于同一卷宗目录，rename() 才是原子操作。iCloud 看到的一定是完整的 ZIP 中央目录。
+        </div>
+      </div>
+    </div>
+
+    <div class="row space-between" style="margin-top:16px;">
+      <div>
+        <div class="section-title">版本历史</div>
+        <div class="section-sub">紫色里程碑跨设备永久保留；灰色恢复点本地循环覆盖，不与撤销栈混用</div>
+      </div>
+      <button class="btn btn-sm" onclick="createMilestoneModal()"><span class="material-icons">bookmark_add</span>标记里程碑</button>
+    </div>
+
+    <div class="version-grid">
+      <div class="card version-list" id="versionList"></div>
+      <div class="card card-pad" id="versionDetail"></div>
+    </div>
+  </section>
+
+  <!-- ================= 4. 撤销与命令栈 ================= -->
+  <section class="screen" id="screen-undo">
+    <div class="card undo-topbar">
+      <div class="row space-between wrap">
+        <div>
+          <div class="section-title">命令栈与时间线</div>
+          <div class="section-sub">Command 模式驱动 · 支持建模、草图、约束统一撤销</div>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="doUndo()" id="undoPageBtn"><span class="material-icons">undo</span>撤销 <span class="tiny mono">⌘Z</span></button>
+          <button class="btn" onclick="doRedo()" id="redoPageBtn"><span class="material-icons">redo</span>重做 <span class="tiny mono">⇧⌘Z</span></button>
+        </div>
+      </div>
+      <div class="row space-between wrap" style="margin-top:12px;">
+        <div class="seg" id="undoFilterSeg">
+          <button class="active" data-filter="all" onclick="setUndoFilter('all')">全部</button>
+          <button data-filter="modeling" onclick="setUndoFilter('modeling')">建模</button>
+          <button data-filter="sketch" onclick="setUndoFilter('sketch')">草图</button>
+          <button data-filter="constraint" onclick="setUndoFilter('constraint')">约束</button>
+        </div>
+        <div class="tiny" id="undoMemLabel">会话内栈 · 20 步上限展示</div>
+      </div>
+    </div>
+
+    <div id="branchBannerWrap"></div>
+
+    <div class="undo-layout">
+      <div class="card">
+        <div class="row space-between" style="padding:10px 12px;border-bottom:1px solid var(--border-color);">
+          <span style="font-size:12px;font-weight:700;">操作历史</span>
+          <span class="badge badge-blue" id="cursorBadge">位置 9/9</span>
+        </div>
+        <div class="cmd-list" id="commandList"></div>
+        <div style="padding:10px;border-top:1px solid var(--border-color);background:#FAFBFD;border-radius:0 0 12px 12px;">
+          <div class="tiny" style="margin-bottom:6px;">模拟执行新命令（测试重做分支保护）：</div>
+          <div class="row wrap" style="gap:5px;">
+            <button class="btn btn-sm" onclick="runNewCommandFromTemplate('extrude_quick')"><span class="material-icons" style="color:var(--theme-color);">vertical_align_top</span>+拉伸</button>
+            <button class="btn btn-sm" onclick="runNewCommandFromTemplate('sketch_circle')"><span class="material-icons" style="color:var(--purple);">circle</span>+草图圆</button>
+            <button class="btn btn-sm" onclick="runNewCommandFromTemplate('constraint_v')"><span class="material-icons" style="color:#0891B2;">vertical_align_center</span>+垂直约束</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-pad" id="commandDetail"></div>
+    </div>
+
+    <div class="card card-pad" style="margin-top:12px;">
+      <div class="row space-between">
+        <div>
+          <div style="font-size:13px;font-weight:700;">跨会话持久化撤销栈（默认关闭）</div>
+          <div class="section-sub">关闭时：重开文档只恢复当前模型状态，撤销栈清空，与「历史版本」完全解耦</div>
+        </div>
+        <button class="toggle" onclick="this.classList.toggle('on');showToast(this.classList.contains('on') ? '已开启：仅保存有界命令日志用于崩溃恢复，不承诺跨大版本重放' : '已恢复默认：会话结束清空撤销栈')"></button>
+      </div>
+      <div class="row space-between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-color);">
+        <span class="muted">内存预算 64 MB · Memento 超限后溢写到 Caches（不备份、不同步 iCloud）</span>
+        <button class="btn btn-sm" onclick="clearAllHistoryConfirm()">清空会话历史</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5. 存储与类图 ================= -->
+  <section class="screen" id="screen-storage">
+    <div class="sub-tabs">
+      <button class="proto-tab active" data-sub="pkg" onclick="switchSub('pkg')"><span class="material-icons">archive</span>.cadoc 容器</button>
+      <button class="proto-tab" data-sub="uml" onclick="switchSub('uml')"><span class="material-icons">schema</span>核心类图</button>
+      <button class="proto-tab" data-sub="flow" onclick="switchSub('flow')"><span class="material-icons">route</span>持久化时序</button>
+    </div>
+
+    <!-- 5A 容器结构 -->
+    <div class="sub-panel active" id="sub-pkg">
+      <div class="card card-pad" style="margin-bottom:12px;background:linear-gradient(135deg,#172554,#1E3A8A);color:#fff;border:none;">
+        <div class="row space-between wrap">
+          <div>
+            <div class="badge" style="background:rgba(255,255,255,0.15);color:#fff;">推荐方案：单文件 ZIP64 容器</div>
+            <div style="font-size:20px;font-weight:800;margin-top:6px;">精密支架_A.cadoc</div>
+            <div style="font-size:12px;color:#BFDBFE;">内部：JSON（参数/草图/约束） + OCCT BinTools（精确 B-Rep 二进制） + 内容寻址块</div>
+          </div>
+          <button class="btn" style="background:#fff;color:#1E3A8A;" onclick="downloadPersistenceDoc()"><span class="material-icons">download</span>下载完整设计说明</button>
+        </div>
+        <div class="row wrap" style="margin-top:10px;gap:6px;">
+          <span class="badge" style="background:rgba(255,255,255,0.14);color:#fff;">为什么不用目录包？避免 iCloud 逐文件同步出半个包</span>
+          <span class="badge" style="background:rgba(255,255,255,0.14);color:#fff;">为什么不用 STEP 存档？STEP 丢失草图/约束/精确参数语义</span>
+        </div>
+      </div>
+
+      <div class="pkg-layout">
+        <div class="card tree-list" id="pkgTree">
+          <div class="tree-item selected" data-entry="manifest" onclick="selectPkgEntry('manifest')">
+            <span class="row" style="gap:6px;"><span class="material-icons">description</span>manifest.json</span><span class="tiny">1 KB</span>
+          </div>
+          <div class="tree-item" data-entry="document" onclick="selectPkgEntry('document')">
+            <span class="row" style="gap:6px;"><span class="material-icons">description</span>document.json</span><span class="tiny">8 KB</span>
+          </div>
+          <div class="tree-item" data-entry="sketch" onclick="selectPkgEntry('sketch')">
+            <span class="row" style="gap:6px;"><span class="material-icons">account_tree</span>sketches/sk_01.json</span><span class="tiny">14 KB</span>
+          </div>
+          <div class="tree-item" data-entry="brep" onclick="selectPkgEntry('brep')">
+            <span class="row" style="gap:6px;"><span class="material-icons">view_in_ar</span>brep/body_01.bin</span><span class="tiny">860 KB</span>
+          </div>
+          <div class="tree-item" data-entry="brepindex" onclick="selectPkgEntry('brepindex')">
+            <span class="row" style="gap:6px;"><span class="material-icons">format_list_numbered</span>brep/index.json</span><span class="tiny">2 KB</span>
+          </div>
+          <div class="tree-item" data-entry="topomap" onclick="selectPkgEntry('topomap')">
+            <span class="row" style="gap:6px;"><span class="material-icons">link</span>toponaming.json</span><span class="tiny">5 KB</span>
+          </div>
+          <div class="tree-item" data-entry="thumbnail" onclick="selectPkgEntry('thumbnail')">
+            <span class="row" style="gap:6px;"><span class="material-icons">image</span>thumbnails/preview.png</span><span class="tiny">96 KB</span>
+          </div>
+        </div>
+        <div class="card card-pad" id="pkgDetail"></div>
+      </div>
+
+      <div class="version-grid">
+        <div class="card card-pad">
+          <div class="section-title" style="font-size:14px;">历史版本库 VersionStore</div>
+          <pre class="code-box" style="margin-top:10px;max-height:200px;">VersionStore/&lt;docUUID&gt;/
+├── index.json                 // 版本索引与保留策略
+└── blobs/&lt;sha256&gt;.bin         // 内容寻址去重块
+
+// 相同几何 blob 哈希不变则不重复写入
+// 手动里程碑：同步 iCloud、永不自动清理
+// 自动恢复点：本地环形保留最近 20 个</pre>
+        </div>
+        <div class="card card-pad">
+          <div class="section-title" style="font-size:14px;">会话内撤销快照缓存</div>
+          <pre class="code-box" style="margin-top:10px;max-height:200px;">Library/Caches/UndoMementos/
+├── &lt;sha256&gt;.brep        // 大操作前后 B-Rep 快照
+└── &lt;txUUID&gt;.patch.json  // 参数与草图增量
+
+// isExcludedFromBackup = true
+// 内存 LRU 64 MB，超限溢写磁盘
+// 退出文档即清除（默认策略）</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5B 类图 -->
+    <div class="sub-panel" id="sub-uml">
+      <div class="card card-pad">
+        <div class="row space-between wrap" style="margin-bottom:10px;">
+          <div>
+            <div class="section-title">核心类图（分层视图）</div>
+            <div class="section-sub">实线 = 关联/组合 · 空心虚线箭头 = 实现协议/继承 · 泳道从上到下依次为 UI会话 / 命令 / 几何 / 持久化</div>
+          </div>
+          <div class="row" style="gap:4px;">
+            <button class="btn btn-sm" onclick="zoomDiagram(0.85)">缩小</button>
+            <button class="btn btn-sm" onclick="zoomDiagram(1.0)">适配</button>
+            <button class="btn btn-sm" onclick="zoomDiagram(1.45)">放大</button>
+          </div>
+        </div>
+        <div class="diagram-wrap" id="diagramWrap">
+          <div class="diagram-canvas" id="diagramCanvas">
+            <svg viewBox="0 0 760 780" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrowSolid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+                </marker>
+                <marker id="arrowHollow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+                  <path d="M 1 1 L 11 6 L 1 11 z" fill="#fff" stroke="#334155" stroke-width="1.3"/>
+                </marker>
+              </defs>
+              <rect x="0" y="0" width="760" height="780" fill="#FAFCFF"/>
+              <!-- 泳道底色 -->
+              <rect x="8" y="10" width="744" height="165" rx="12" fill="#EFF6FF" opacity="0.65"/>
+              <rect x="8" y="185" width="744" height="205" rx="12" fill="#F5F3FF" opacity="0.5"/>
+              <rect x="8" y="400" width="744" height="135" rx="12" fill="#ECFEFF" opacity="0.55"/>
+              <rect x="8" y="545" width="744" height="225" rx="12" fill="#F8FAFC"/>
+              <text x="20" y="28" fill="#1D4ED8" font-size="11" font-weight="700">① UI 与文档会话层（Swift / SwiftUI）</text>
+              <text x="20" y="203" fill="#6D28D9" font-size="11" font-weight="700">② 命令层（Command Pattern · 可撤销单元）</text>
+              <text x="20" y="418" fill="#0E7490" font-size="11" font-weight="700">③ 模型与几何内核（C++ / OCCT）</text>
+              <text x="20" y="563" fill="#334155" font-size="11" font-weight="700">④ 持久化与云协调层（ZIP64 · BinTools · FileCoordinator）</text>
+
+              <!-- Lane 1 boxes -->
+              <g font-family="-apple-system, sans-serif">
+                <rect x="24" y="38" width="156" height="126" rx="9" fill="#fff" stroke="#93C5FD"/>
+                <rect x="24" y="38" width="156" height="30" rx="9" fill="#DBEAFE"/>
+                <text x="34" y="58" font-size="11" font-weight="700" fill="#1E3A8A">DocumentViewModel</text>
+                <text x="34" y="84" font-size="10" fill="#334155">+ canUndo / canRedo</text>
+                <text x="34" y="100" font-size="10" fill="#334155">+ syncStatus: SyncState</text>
+                <text x="34" y="116" font-size="10" fill="#334155">+ undo() / redo()</text>
+                <text x="34" y="132" font-size="10" fill="#334155">+ restoreVersion(id)</text>
+                <text x="34" y="150" font-size="9" fill="#64748B">@MainActor · SwiftUI 绑定</text>
+
+                <rect x="216" y="38" width="170" height="126" rx="9" fill="#fff" stroke="#60A5FA" stroke-width="1.5"/>
+                <rect x="216" y="38" width="170" height="30" rx="9" fill="#BFDBFE"/>
+                <text x="226" y="58" font-size="11" font-weight="700" fill="#1E3A8A">DocumentSession</text>
+                <text x="226" y="84" font-size="10" fill="#334155">+ docUUID: UUID</text>
+                <text x="226" y="100" font-size="10" fill="#334155">+ changeCounter: UInt64</text>
+                <text x="226" y="116" font-size="10" fill="#334155">+ isDirty: Bool</text>
+                <text x="226" y="132" font-size="10" fill="#334155">+ saveNow() async throws</text>
+                <text x="226" y="150" font-size="9" fill="#64748B">生命周期与状态协调者</text>
+
+                <rect x="424" y="38" width="150" height="126" rx="9" fill="#fff" stroke="#93C5FD"/>
+                <rect x="424" y="38" width="150" height="30" rx="9" fill="#DBEAFE"/>
+                <text x="434" y="58" font-size="11" font-weight="700" fill="#1E3A8A">AutoSaveService</text>
+                <text x="434" y="84" font-size="10" fill="#334155">- interval: TimeInterval</text>
+                <text x="434" y="100" font-size="10" fill="#334155">- isSaving: Bool</text>
+                <text x="434" y="116" font-size="10" fill="#334155">+ scheduleFlush()</text>
+                <text x="434" y="132" font-size="10" fill="#334155">+ flushBeforeBackground()</text>
+                <text x="434" y="150" font-size="9" fill="#64748B">防抖 + changeCounter 校验</text>
+
+                <rect x="600" y="38" width="136" height="126" rx="9" fill="#fff" stroke="#93C5FD"/>
+                <rect x="600" y="38" width="136" height="30" rx="9" fill="#DBEAFE"/>
+                <text x="610" y="58" font-size="11" font-weight="700" fill="#1E3A8A">VersionService</text>
+                <text x="610" y="84" font-size="10" fill="#334155">+ listVersions(docId)</text>
+                <text x="610" y="100" font-size="10" fill="#334155">+ pinMilestone(name)</text>
+                <text x="610" y="116" font-size="10" fill="#334155">+ restoreAsNew(id)</text>
+                <text x="610" y="132" font-size="10" fill="#334155">+ diff(a, b)</text>
+                <text x="610" y="150" font-size="9" fill="#64748B">非破坏性恢复</text>
+              </g>
+
+              <!-- Lane 1 relations -->
+              <line x1="180" y1="100" x2="214" y2="100" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <text x="185" y="94" font-size="9" fill="#475569">1:1</text>
+              <line x1="386" y1="86" x2="422" y2="86" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <line x1="386" y1="114" x2="598" y2="114" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+
+              <!-- CommandStack in lane 2 center -->
+              <rect x="290" y="212" width="182" height="164" rx="9" fill="#fff" stroke="#A78BFA" stroke-width="1.5"/>
+              <rect x="290" y="212" width="182" height="32" rx="9" fill="#EDE9FE"/>
+              <text x="302" y="233" font-size="11" font-weight="700" fill="#5B21B6">CommandStack</text>
+              <text x="302" y="260" font-size="10" fill="#334155">- undoStack: [Command]</text>
+              <text x="302" y="276" font-size="10" fill="#334155">- redoStack: [Command]</text>
+              <text x="302" y="292" font-size="10" fill="#334155">- activeTransaction: Tx?</text>
+              <text x="302" y="310" font-size="10" fill="#334155">+ execute(cmd)</text>
+              <text x="302" y="326" font-size="10" fill="#334155">+ undo() / redo()</text>
+              <text x="302" y="344" font-size="10" fill="#334155">+ begin/commit/mergeLast()</text>
+              <text x="302" y="363" font-size="9" fill="#7C3AED">分支截断 · 事务合并连续手势</text>
+
+              <!-- Protocol & Subclasses -->
+              <rect x="24" y="222" width="224" height="140" rx="9" fill="#fff" stroke="#C4B5FD" stroke-dasharray="5 3"/>
+              <text x="36" y="242" font-size="10" font-style="italic" fill="#7C3AED">&lt;&lt;protocol&gt;&gt;</text>
+              <text x="36" y="258" font-size="11" font-weight="700" fill="#4C1D95">UndoableCommand</text>
+              <text x="36" y="278" font-size="10" fill="#334155">+ id: UUID · category: Kind</text>
+              <text x="36" y="294" font-size="10" fill="#334155">+ inverseStrategy: Strategy</text>
+              <text x="36" y="312" font-size="10" fill="#334155">+ execute(on: Document) -&gt; Result</text>
+              <text x="36" y="328" font-size="10" fill="#334155">+ undo(on: Document)</text>
+              <text x="36" y="346" font-size="10" fill="#334155">+ redo(on: Document)</text>
+              <text x="36" y="358" font-size="9" fill="#64748B">encode() / decode(from: JSON)</text>
+
+              <!-- 3 command type boxes at right -->
+              <rect x="504" y="212" width="232" height="50" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+              <text x="516" y="232" font-size="11" font-weight="700" fill="#1D4ED8">ModelingCommand  (Extrude / Boolean / Fillet…)</text>
+              <text x="516" y="249" font-size="10" fill="#475569">重几何操作：before/after B-Rep Memento 快照</text>
+
+              <rect x="504" y="272" width="232" height="50" rx="8" fill="#F5F3FF" stroke="#C4B5FD"/>
+              <text x="516" y="292" font-size="11" font-weight="700" fill="#6D28D9">SketchCommand  (Add / Trim / Mirror…)</text>
+              <text x="516" y="309" font-size="10" fill="#475569">参数逆操作 + 受影响草图实体快照</text>
+
+              <rect x="504" y="332" width="232" height="50" rx="8" fill="#ECFEFF" stroke="#67E8F9"/>
+              <text x="516" y="352" font-size="11" font-weight="700" fill="#0E7490">ConstraintCommand  (H/V / Dimension…)</text>
+              <text x="516" y="369" font-size="10" fill="#475569">before/after 值 + 求解后坐标快照防漂移</text>
+
+              <!-- relations command -->
+              <line x1="381" y1="164" x2="381" y2="210" stroke="#475569" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+              <text x="388" y="190" font-size="9" fill="#475569">持有唯一栈</text>
+              <line x1="290" y1="292" x2="250" y2="292" stroke="#475569" stroke-width="1.5" marker-end="url(#arrowSolid)"/>
+              <text x="254" y="286" font-size="9" fill="#475569">0..n</text>
+              <path d="M 502 237 L 472 237 L 472 265 L 250 265" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrowHollow)"/>
+              <line x1="504" y1="297" x2="496" y2="297" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrowHollow)"/>
+              <path d="M 504 357 L 472 357" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrowHollow)"/>
+
+              <!-- Lane 3 -->
+              <rect x="24" y="428" width="170" height="98" rx="9" fill="#fff" stroke="#67E8F9"/>
+              <rect x="24" y="428" width="170" height="26" rx="9" fill="#CFFAFE"/>
+              <text x="34" y="446" font-size="11" font-weight="700" fill="#155E75">ModelDocument (C++)</text>
+              <text x="34" y="470" font-size="10" fill="#334155">shapes: map&lt;ShapeId, BRep&gt;</text>
+              <text x="34" y="487" font-size="10" fill="#334155">sketches / constraints</text>
+              <text x="34" y="505" font-size="10" fill="#334155">topoNameMap: 持久ID映射</text>
+
+              <rect x="238" y="428" width="160" height="98" rx="9" fill="#fff" stroke="#67E8F9"/>
+              <rect x="238" y="428" width="160" height="26" rx="9" fill="#CFFAFE"/>
+              <text x="248" y="446" font-size="11" font-weight="700" fill="#155E75">ConstraintSolver</text>
+              <text x="248" y="470" font-size="10" fill="#334155">+ solve(sketchGraph)</text>
+              <text x="248" y="487" font-size="10" fill="#334155">+ status: DOF / 冲突项</text>
+              <text x="248" y="505" font-size="9" fill="#64748B">草图与约束共用求解入口</text>
+
+              <rect x="438" y="428" width="142" height="98" rx="9" fill="#fff" stroke="#67E8F9"/>
+              <rect x="438" y="428" width="142" height="26" rx="9" fill="#CFFAFE"/>
+              <text x="448" y="446" font-size="11" font-weight="700" fill="#155E75">MementoSnapshot</text>
+              <text x="448" y="470" font-size="10" fill="#334155">+ blobHashes: [SHA256]</text>
+              <text x="448" y="487" font-size="10" fill="#334155">+ jsonPatch: Data</text>
+              <text x="448" y="505" font-size="10" fill="#334155">+ restore(inout doc)</text>
+
+              <rect x="604" y="428" width="132" height="98" rx="9" fill="#fff" stroke="#67E8F9"/>
+              <rect x="604" y="428" width="132" height="26" rx="9" fill="#CFFAFE"/>
+              <text x="614" y="446" font-size="11" font-weight="700" fill="#155E75">BRepBinCodec</text>
+              <text x="614" y="470" font-size="10" fill="#334155">BinTools::Write</text>
+              <text x="614" y="487" font-size="10" fill="#334155">BinTools::Read</text>
+              <text x="614" y="505" font-size="9" fill="#64748B">精确 B-Rep 二进制</text>
+
+              <line x1="430" y1="376" x2="110" y2="426" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <text x="205" y="405" font-size="9" fill="#475569">作用于建模串行队列</text>
+              <line x1="194" y1="477" x2="236" y2="477" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <line x1="194" y1="502" x2="436" y2="502" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <line x1="580" y1="477" x2="602" y2="477" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+
+              <!-- Lane 4 -->
+              <rect x="24" y="572" width="164" height="180" rx="9" fill="#fff" stroke="#CBD5E1"/>
+              <rect x="24" y="572" width="164" height="28" rx="9" fill="#E2E8F0"/>
+              <text x="34" y="591" font-size="11" font-weight="700" fill="#1E293B">CadPackageCodec</text>
+              <text x="34" y="618" font-size="10" fill="#334155">- zipWriter / zipReader</text>
+              <text x="34" y="635" font-size="10" fill="#334155">+ encode(snapshot) Data</text>
+              <text x="34" y="652" font-size="10" fill="#334155">+ decode(data) Snapshot</text>
+              <text x="34" y="674" font-size="10" fill="#475569">manifest.json</text>
+              <text x="34" y="690" font-size="10" fill="#475569">document.json + sketches</text>
+              <text x="34" y="706" font-size="10" fill="#475569">brep/*.bin + index.json</text>
+              <text x="34" y="728" font-size="9" fill="#64748B">只序列化脏 B-Rep 块</text>
+
+              <rect x="214" y="572" width="166" height="180" rx="9" fill="#fff" stroke="#CBD5E1"/>
+              <rect x="214" y="572" width="166" height="28" rx="9" fill="#E2E8F0"/>
+              <text x="224" y="591" font-size="11" font-weight="700" fill="#1E293B">AtomicFileWriter</text>
+              <text x="224" y="618" font-size="10" fill="#334155">+ writeAtomically(url, data)</text>
+              <text x="224" y="638" font-size="10" fill="#475569">1. 写同目录 .tmp.uuid</text>
+              <text x="224" y="654" font-size="10" fill="#475569">2. fsync 文件描述符</text>
+              <text x="224" y="670" font-size="10" fill="#475569">3. rename 原子替换</text>
+              <text x="224" y="686" font-size="10" fill="#475569">4. fsync 父目录</text>
+              <text x="224" y="712" font-size="9" fill="#64748B">同卷宗内 rename 才原子</text>
+
+              <rect x="406" y="572" width="158" height="180" rx="9" fill="#fff" stroke="#CBD5E1"/>
+              <rect x="406" y="572" width="158" height="28" rx="9" fill="#E2E8F0"/>
+              <text x="416" y="591" font-size="11" font-weight="700" fill="#1E293B">VersionRepository</text>
+              <text x="416" y="618" font-size="10" fill="#334155">+ storeBlobs(snap) hash</text>
+              <text x="416" y="635" font-size="10" fill="#334155">+ commitRevision(meta)</text>
+              <text x="416" y="652" font-size="10" fill="#334155">+ restore(rev) -&gt; Snap</text>
+              <text x="416" y="674" font-size="10" fill="#475569">CAS 内容寻址去重</text>
+              <text x="416" y="690" font-size="10" fill="#475569">里程碑 pin 不淘汰</text>
+              <text x="416" y="706" font-size="10" fill="#475569">恢复点 LRU 20 个</text>
+              <text x="416" y="728" font-size="9" fill="#64748B">恢复 = 生成新修订</text>
+
+              <rect x="590" y="572" width="146" height="180" rx="9" fill="#fff" stroke="#60A5FA" stroke-width="1.4"/>
+              <rect x="590" y="572" width="146" height="28" rx="9" fill="#DBEAFE"/>
+              <text x="600" y="591" font-size="11" font-weight="700" fill="#1E3A8A">CloudFileStore</text>
+              <text x="600" y="618" font-size="10" fill="#334155">NSFileCoordinator</text>
+              <text x="600" y="635" font-size="10" fill="#334155">NSFilePresenter</text>
+              <text x="600" y="652" font-size="10" fill="#334155">NSMetadataQuery</text>
+              <text x="600" y="674" font-size="10" fill="#475569">startDownloading…</text>
+              <text x="600" y="690" font-size="10" fill="#475569">evictUbiquitousItem</text>
+              <text x="600" y="706" font-size="10" fill="#475569">NSFileVersion 冲突</text>
+              <text x="600" y="728" font-size="9" fill="#64748B">或封装在 UIDocument</text>
+
+              <line x1="109" y1="526" x2="109" y2="570" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <line x1="493" y1="526" x2="109" y2="570" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrowSolid)"/>
+              <line x1="670" y1="526" x2="140" y2="570" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrowSolid)"/>
+              <line x1="188" y1="650" x2="212" y2="650" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <line x1="380" y1="650" x2="404" y2="650" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <line x1="564" y1="650" x2="588" y2="650" stroke="#475569" stroke-width="1.4" marker-end="url(#arrowSolid)"/>
+              <text x="302" y="748" font-size="9" fill="#64748B">注：DocumentSession 通过 AutoSaveService 调用持久化层；VersionRepository 与撤销栈互不持有</text>
+            </svg>
+          </div>
+        </div>
+        <div class="section-sub" style="margin-top:10px;">完整可编译风格的 Mermaid 类图、字段定义与状态机已整理在配套 Markdown 设计说明中，可点击上方「下载完整设计说明」获取。</div>
+      </div>
+    </div>
+
+    <!-- 5C 持久化时序 -->
+    <div class="sub-panel" id="sub-flow">
+      <div class="card card-pad">
+        <div class="row space-between wrap">
+          <div>
+            <div class="section-title">一次自动保存的完整时序</div>
+            <div class="section-sub">重点演示：建模过程中不落脏数据、iCloud 写入失败时不丢本地修改</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-sm btn-primary" onclick="playFlow('ok')"><span class="material-icons">play_arrow</span>正常流程</button>
+            <button class="btn btn-sm" onclick="playFlow('fail')"><span class="material-icons">cloud_off</span>模拟 iCloud 失败</button>
+          </div>
+        </div>
+
+        <div class="flow-vertical" id="flowNodes" style="margin-top:14px;">
+          <div class="flow-node" data-fstep="0"><div class="flow-num">1</div><div><div style="font-size:13px;font-weight:700;">主线程检测 dirty=true，且距上次保存超过间隔</div><div class="muted">不立即读 B-Rep；向建模串行队列投递「采集快照」任务，排在当前命令之后</div></div></div>
+          <div class="flow-node" data-fstep="1"><div class="flow-num">2</div><div><div style="font-size:13px;font-weight:700;">建模队列空闲窗口：采集一致性快照（JSON + 脏 B-Rep 引用）</div><div class="muted">记录 capturedChangeCounter = document.changeCounter，避免漏掉采集后的新修改</div></div></div>
+          <div class="flow-node" data-fstep="2"><div class="flow-num">3</div><div><div style="font-size:13px;font-weight:700;">后台编码队列：压缩 ZIP64 并写入本地恢复目录</div><div class="muted">路径 Library/Application Support/Recovery/&lt;docUUID&gt;/latest.cadoc，此步成功即保证崩溃可恢复</div></div></div>
+          <div class="flow-node" data-fstep="3"><div class="flow-num">4</div><div><div style="font-size:13px;font-weight:700;">NSFileCoordinator 协调写入目标 .cadoc</div><div class="muted">本地 Documents：同目录 .tmp → fsync → rename；iCloud Drive：coordinator coordinateWritingItem 替换</div></div></div>
+          <div class="flow-node" data-fstep="4"><div class="flow-num">5</div><div><div style="font-size:13px;font-weight:700;">校验计数并清理恢复标记</div><div class="muted">若 currentChangeCounter == capturedChangeCounter → dirty=false；否则立刻排入下一轮保存</div></div></div>
+        </div>
+        <div class="section-sub" id="flowResult" style="margin-top:10px;padding:10px;background:#F8FAFC;border-radius:8px;">点击「正常流程」或「模拟 iCloud 失败」查看节点状态变化。</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- 通用模态框 -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== 全局状态 ==================== */
+const state = {
+  activeTab: 'workspace',
+  activeTool: 'select',
+  pickMode: 'face',
+  isDirty: false,
+  docName: '精密支架_A',
+  revision: 142,
+  autosaveInterval: '30 秒',
+  saveSimState: 'normal',
+  undoFilter: 'all',
+  selectedCmdIndex: 8,
+  cursor: 9,
+  filesView: 'grid',
+  fileLocation: 'recent',
+  selectedVersionId: 'v8',
+  autoSaveEnabled: true
+};
+
+const categoryMeta = {
+  modeling: { label: '建模', icon: 'deployed_code' },
+  sketch: { label: '草图', icon: 'draw' },
+  constraint: { label: '约束', icon: 'straighten' }
+};
+
+let commands = [
+  { id:'c1', kind:'create_box', category:'modeling', icon:'crop_square', title:'创建长方体基体', time:'21:02:11', ms:8.4, tx:'—', strategy:'逆命令（删除新建体）', merged:false,
+    payload:{ command:'CreateBoxCommand', params:{ widthMm:80, depthMm:56, heightMm:12, origin:[0,0,0] }, resultBodyId:'body_01' } },
+  { id:'c2', kind:'extrude', category:'modeling', icon:'vertical_align_top', title:'拉伸立板特征', time:'21:04:38', ms:21.6, tx:'tx_101', strategy:'B-Rep Memento', merged:false,
+    payload:{ command:'ExtrudeCommand', sketchId:'sk_base_profile', vectorMm:[0,0,30], taperDeg:0, symmetric:false, consumedSketch:false, resultBodyId:'body_02' } },
+  { id:'c3', kind:'sketch_circle', category:'sketch', icon:'circle', title:'草图绘制圆孔轮廓 Ø16', time:'21:06:12', ms:4.2, tx:'tx_102', strategy:'逆命令（移除草图实体）', merged:false,
+    payload:{ command:'CreateSketchEntityCommand', sketchId:'sk_top_face', entityType:'circle', centerSketch:[28,26], radiusMm:8, persistentEntityId:'ent_014' } },
+  { id:'c4', kind:'boolean_cut', category:'modeling', icon:'call_merge', title:'布尔差集（打孔）', time:'21:06:40', ms:46.8, tx:'tx_103', strategy:'before/after B-Rep Memento', merged:false,
+    payload:{ command:'BooleanCommand', op:'difference', targetBodyId:'body_02', toolBodyIds:['tmp_cyl_03'], fuzzyValue:1e-6, mementoBeforeHash:'sha256:8f2c…', mementoAfterHash:'sha256:31a0…' } },
+  { id:'c5', kind:'constraint_h', category:'constraint', icon:'horizontal_rule', title:'添加水平约束', time:'21:09:05', ms:2.7, tx:'tx_104', strategy:'逆命令 + 求解坐标快照', merged:false,
+    payload:{ command:'AddConstraintCommand', sketchId:'sk_top_face', constraintType:'horizontal', targetEntityIds:['ent_016'], dofBefore:14, dofAfter:13 } },
+  { id:'c6', kind:'dimension', category:'constraint', icon:'straighten', title:'尺寸约束 38.0 → 42.0 mm', time:'21:12:47', ms:6.1, tx:'tx_105', strategy:'before/after 参数 + 坐标快照', merged:true,
+    payload:{ command:'SetDimensionCommand', sketchId:'sk_top_face', constraintId:'dim_height_01', beforeMm:38, afterMm:42, mergeCount:14, note:'14 次滑块微调已合并为 1 步撤销' } },
+  { id:'c7', kind:'fillet', category:'modeling', icon:'rounded_corner', title:'圆角 R3（8 条边）', time:'21:15:22', ms:88.3, tx:'tx_106', strategy:'before/after B-Rep Memento', merged:true,
+    payload:{ command:'FilletCommand', solidId:'body_02', radiusMm:3, edgePersistentIds:['e_01','e_03','e_07','e_09','e_11','e_14','e_18','e_21'], edgeCount:8, dragSamplesMerged:22 } },
+  { id:'c8', kind:'sketch_mirror', category:'sketch', icon:'flip', title:'镜像辅助中心线', time:'21:18:03', ms:5.8, tx:'tx_107', strategy:'逆命令（删除镜像实体组）', merged:false,
+    payload:{ command:'MirrorSketchCommand', sketchId:'sk_rib', sourceEntityIds:['ent_021','ent_022'], axisEntityId:'axis_center_v', generatedIds:['ent_025','ent_026'] } },
+  { id:'c9', kind:'shell', category:'modeling', icon:'layers', title:'抽壳 2.0 mm', time:'21:23:50', ms:124.5, tx:'tx_108', strategy:'before/after B-Rep Memento', merged:false,
+    payload:{ command:'ShellCommand', solidId:'body_01', thicknessMm:2.0, openingFaceIds:['pf_06'], joinType:'arc', status:'valid solid · BRepCheck_Analyzer=true' } }
+];
+
+let selectedCmdId = 'c9';
+
+const versions = [
+  { id:'live', title:'当前工作状态（Live）', kind:'checkpoint', tag:'最新', tagClass:'badge-blue', time:'今天 21:24:06', device:'本机 iPad Pro', size:'1.84 MB', rev:'r142', note:'自动保存工作文件；撤销栈独立于版本历史。',
+    diffs:['+ 抽壳 2.0 mm', '+ 镜像辅助线', '修改尺寸 38 → 42 mm'] },
+  { id:'v8', title:'v8 · 完成圆角与抽壳', kind:'milestone', tag:'里程碑 · 云端永久保留', tagClass:'badge-purple', time:'今天 20:58:12', device:'iPad Pro', size:'1.81 MB', rev:'r138', note:'用户手动标记里程碑，已同步至 iCloud，不参与自动清理。',
+    diffs:['+ 圆角 R3（8 条边）', '+ 镜像中心线', '0 删除实体'] },
+  { id:'cp141', title:'自动恢复点 #141', kind:'checkpoint', tag:'本地恢复点', tagClass:'badge-gray', time:'今天 21:20:30', device:'本机 iPad Pro', size:'1.79 MB', rev:'r141', note:'本地崩溃恢复检查点，保留最近 20 个，超出后自动淘汰最旧项。',
+    diffs:['+ 镜像辅助中心线', '草图约束自由度 -1'] },
+  { id:'v7', title:'v7 · STEP 导入基体修正', kind:'milestone', tag:'里程碑 · 云端', tagClass:'badge-purple', time:'今天 19:42:31', device:'iPad Pro', size:'1.64 MB', rev:'r122', note:'导入外部 STEP 后完成拓扑修复与基准对齐。',
+    diffs:['修复 2 处缝隙容差', '+ 布尔差集孔特征', '单位统一为 mm'] },
+  { id:'conf-mac', title:'冲突副本 · 来自 MacBook Pro', kind:'conflict', tag:'未合并分支', tagClass:'badge-amber', time:'今天 18:05:44', device:'MacBook Pro', size:'1.66 MB', rev:'r118-mac', note:'iCloud 检测到并发编辑产生的独立分支。未做任何静默覆盖，可预览后另存。',
+    diffs:['孔径 Ø16 → Ø18', '修改 2 条尺寸约束'] }
+];
+let selectedVersionId = 'v8';
+
+const files = [
+  { id:'f1', name:'精密支架_A', icon:'precision_manufacturing', tint:1, locs:['recent','icloud','offline','tag-machining'], status:'synced', modified:'21:23', size:'1.84 MB', versions:12 },
+  { id:'f2', name:'减速器箱体_v3', icon:'settings', tint:2, locs:['recent','icloud','tag-machining'], status:'synced', modified:'20:15', size:'8.42 MB', versions:34 },
+  { id:'f3', name:'外壳卡扣_3DP', icon:'layers', tint:3, locs:['recent','icloud','tag-print'], status:'pending', modified:'19:48', size:'0.96 MB', versions:5 },
+  { id:'f4', name:'连接法兰_D40', icon:'radio_button_checked', tint:4, locs:['recent','icloud','offline'], status:'cloud_only', modified:'18:02', size:'2.10 MB', versions:18 },
+  { id:'f5', name:'手机支架_概念', icon:'phone_iphone', tint:1, locs:['recent','local','tag-print'], status:'local', modified:'昨天', size:'1.22 MB', versions:3 },
+  { id:'f6', name:'齿轮轴组件', icon:'view_in_ar', tint:2, locs:['icloud','tag-machining'], status:'locked', lockBy:'MacBook Pro', modified:'昨天', size:'14.6 MB', versions:56 },
+  { id:'f7', name:'夹具底座_客户共享', icon:'folder_shared', tint:3, locs:['shared','icloud'], status:'synced', modified:'周一', size:'4.65 MB', versions:9 }
+];
+
+const locLabels = {
+  recent:'iCloud Drive / 最近项目', icloud:'iCloud Drive / 我的 CAD 文件', shared:'iCloud Drive / 共享给我',
+  local:'我的 iPad / 本地文档', offline:'我的 iPad / 离线可用', 'tag-machining':'标签 / 机加工', 'tag-print':'标签 / 3D 打印'
+};
+
+const pkgEntries = {
+  manifest: {
+    title: 'manifest.json', badge: 'JSON · UTF-8 · deflate', compression: 'deflate 6 级',
+    desc: '容器入口清单。记录 schema 版本、OCCT 内核版本、单位、修订链、每个内部条目的字节数和 SHA-256 校验。读取方先校验 manifest 再决定是否需要迁移。',
+    code: `{
+  "format": "formacad.package",
+  "schemaVersion": "1.0.0",
+  "minReaderVersion": "1.0",
+  "occtVersion": "7.8.0",
+  "docUUID": "8A41F2C0-...",
+  "revisionUUID": "rev_142_uuid",
+  "parentRevisionUUID": "rev_141_uuid",
+  "units": "mm",
+  "modifiedAt": "2026-12-29T13:24:06Z",
+  "entryCount": 14,
+  "checksumAlg": "SHA-256"
+}`
+  },
+  document: {
+    title: 'document.json', badge: 'JSON · 参数化意图', compression: 'deflate 6 级',
+    desc: '场景树与特征 DAG：Body 实例、父子关系、空间变换矩阵（16 个 double）、材质 PBR 参数、特征参数与特征依赖顺序。精确几何放在 brep/*.bin 中，参数用于后续重编辑。',
+    code: `{
+  "bodies": [
+    {
+      "id": "body_02",
+      "name": "立板拉伸体",
+      "brepEntry": "brep/body_02.bin",
+      "transform": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],
+      "material": { "baseColorLinear": [0.62,0.68,0.76], "metallic": 0.35, "roughness": 0.42 },
+      "visible": true, "suppressed": false
+    }
+  ],
+  "featureOrder": ["f_box_01", "f_ext_02", "f_cut_04", "f_fillet_07", "f_shell_09"]
+}`
+  },
+  sketch: {
+    title: 'sketches/sk_01.json', badge: 'JSON · 草图与约束内聚存储', compression: 'deflate 6 级',
+    desc: '每张草图一个独立 JSON 文件：包含草图所在平面坐标系（origin + xDir + yDir，double 精度）、几何实体（点/线/圆弧/样条，稳定 persistentId）、约束列表和求解器版本。把同一草图的几何与约束放在一起，版本差异对比最清晰。',
+    code: `{
+  "sketchId": "sk_01", "plane": { "origin": [0,0,12], "xDir": [1,0,0], "yDir": [0,1,0] },
+  "entities": [
+    { "id": "ent_014", "type": "circle", "center": [28.0, 26.0], "radius": 8.0, "construction": false }
+  ],
+  "constraints": [
+    { "id": "c_horiz_1", "type": "horizontal", "targets": ["ent_016"], "driving": true },
+    { "id": "dim_height_01", "type": "distance", "targets": ["ent_016"], "value": 42.0, "driving": true }
+  ],
+  "solverSnapshot": { "dof": 13, "state": "well_constrained_subset" }
+}`
+  },
+  brep: {
+    title: 'brep/body_01.bin', badge: '二进制 · OCCT BinTools', compression: 'ZIP store（已紧凑）',
+    desc: '使用 OCCT BinTools::Write 序列化的精确 TopoDS_Shape 二进制流。相比 ASCII BRepTools 体积小约 40%~60% 且读写更快；相比 STEP 不会丢失内部拓扑共享关系和引入额外公差。默认不写入三角剖分缓存（Poly_Triangulation），加载后按需增量网格化。',
+    code: `// 二进制流布局（由 BRepBinCodec 封装）：
+// [4B magic "FCB1"] [4B little-endian length]
+// [N bytes BinTools B-Rep stream]
+//   ├─ BinTools_ShapeSet 版本头
+//   ├─ 曲线/曲面几何定义（gp_Pnt, gp_Circ, Geom_BSpline...）
+//   └─ 拓扑结构（Vertex → Edge → Wire → Face → Shell → Solid）
+
+// 为什么不用 STEP 作为内部格式？
+// STEP 是交换格式：不存草图约束、不存特征树、改变拓扑引用编号`
+  },
+  brepindex: {
+    title: 'brep/index.json', badge: 'JSON · 二进制偏移索引', compression: 'deflate',
+    desc: '映射 ShapeId 到包内 brep 二进制条目与哈希。增量保存时只替换 hash 发生变化的 body 对应条目，未修改的零件直接复用旧 blob，避免大装配每次保存重编码全部几何。',
+    code: `{
+  "bodies": {
+    "body_01": { "entry": "brep/body_01.bin", "sha256": "91bc…", "bytes": 881120 },
+    "body_02": { "entry": "brep/body_02.bin", "sha256": "31a0…", "bytes": 412880 }
+  },
+  "contentAddressedCache": true
+}`
+  },
+  topomap: {
+    title: 'toponaming.json', badge: 'JSON · 拓扑持久命名映射', compression: 'deflate',
+    desc: '解决直接建模最关键的「拓扑命名问题（TNP）」：用户选中的不是临时 edgeIndex=7，而是持久 ID pe_018。记录持久 ID 与几何指纹（曲线类型 + 参数特征 + 邻接面持久 ID 哈希）的映射，重算后优先按指纹重绑定，无法绑定时明确提示失效而非错位圆角。',
+    code: `{
+  "persistentElements": [
+    {
+      "persistentId": "pe_018",
+      "kind": "edge",
+      "ownerBodyId": "body_02",
+      "createdByFeature": "f_ext_02",
+      "geometricSignature": { "curve": "line", "dir": [0,0,1], "lenMm": 30.0, "adjFaces": ["pf_02","pf_05"] },
+      "lastKnownBRepOrdinal": 7
+    }
+  ]
+}`
+  },
+  thumbnail: {
+    title: 'thumbnails/preview.png', badge: 'PNG · 封面预览', compression: 'store',
+    desc: '由 Metal 离屏渲染生成的 512×512 缩略图。iOS「文件」App 与系统分享面板可以直接显示，不需要启动 OCCT 内核即可快速浏览项目。',
+    code: `缩略图策略：
+- 分辨率：512 × 512 px（约 80~120 KB PNG）
+- 生成时机：里程碑创建时 + 后台空闲时更新
+- 目的：NSMetadataQuery / UIDocument 列表秒级出图`
+  }
+};
+
+/* ==================== 工具与通用 ==================== */
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function nowTime() {
+  const d = new Date();
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':');
+}
+function openModal(html) {
+  document.getElementById('modalCard').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  document.querySelectorAll('.proto-tab[data-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  renderAll();
+}
+
+function switchSub(sub) {
+  document.querySelectorAll('[data-sub]').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+  ['pkg','uml','flow'].forEach(k => document.getElementById('sub-' + k).classList.toggle('active', k === sub));
+}
+
+function zoomDiagram(scale) {
+  document.getElementById('diagramCanvas').style.width = (scale * 100) + '%';
+  if (scale > 1.1) document.getElementById('diagramWrap').scrollLeft = 180;
+  else document.getElementById('diagramWrap').scrollLeft = 0;
+}
+
+/* ==================== 命令栈核心逻辑 ==================== */
+function computeModelSummary() {
+  let dimVal = 38;
+  let holeCount = 0;
+  let filletCount = 0;
+  let shellOn = false;
+  let sketchEntities = 4;
+  for (let i = 0; i < state.cursor; i++) {
+    const c = commands[i];
+    if (c.kind === 'dimension') dimVal = c.payload.afterMm;
+    if (c.kind === 'extrude_custom') dimVal = c.payload.heightMm;
+    if (c.kind === 'boolean_cut' || c.kind === 'boolean_custom') holeCount++;
+    if (c.kind === 'fillet' || c.kind === 'fillet_custom') filletCount++;
+    if (c.kind === 'shell' || c.kind === 'shell_custom') shellOn = true;
+    if (c.category === 'sketch' && c.kind !== 'sketch_mirror') sketchEntities++;
+  }
+  return { dimVal, holeCount, filletCount, shellOn, sketchEntities };
+}
+
+function markDirty() {
+  state.isDirty = true;
+  updateWorkspaceChrome();
+}
+
+function doUndo() {
+  if (state.cursor <= 0) { showToast('已无可撤销的操作'); return; }
+  const undone = commands[state.cursor - 1];
+  state.cursor--;
+  selectedCmdId = undone.id;
+  state.selectedCmdIndex = state.cursor - 1;
+  markDirty();
+  renderAll();
+  showToast('已撤销：' + undone.title);
+}
+
+function doRedo() {
+  if (state.cursor >= commands.length) { showToast('已无可重做的操作'); return; }
+  const redone = commands[state.cursor];
+  state.cursor++;
+  selectedCmdId = redone.id;
+  state.selectedCmdIndex = state.cursor - 1;
+  markDirty();
+  renderAll();
+  showToast('已重做：' + redone.title);
+}
+
+function jumpToCursor(target) {
+  target = Math.max(0, Math.min(commands.length, target));
+  state.cursor = target;
+  markDirty();
+  renderAll();
+  showToast('已跳转到第 ' + target + ' 步（共 ' + commands.length + ' 步）');
+}
+
+function selectCommand(cmdId) {
+  selectedCmdId = cmdId;
+  renderUndoUI();
+}
+
+function setUndoFilter(f) {
+  state.undoFilter = f;
+  document.querySelectorAll('#undoFilterSeg button').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  renderUndoUI();
+}
+
+function makeCommandFromTemplate(key, customVal) {
+  const t = nowTime();
+  const summary = computeModelSummary();
+  const uid = 'u_' + Date.now() + '_' + Math.floor(Math.random()*99);
+  const map = {
+    extrude_quick: { kind:'extrude_custom', category:'modeling', icon:'vertical_align_top', title:'拉伸凸台 ' + (summary.dimVal + 10) + ' mm',
+      ms:18.2, strategy:'before/after B-Rep Memento', payload:{ command:'ExtrudeCommand', sketchId:'sk_top_face', vectorMm:[0,0,summary.dimVal + 10], heightMm:summary.dimVal + 10 } },
+    extrude_custom: { kind:'extrude_custom', category:'modeling', icon:'vertical_align_top', title:'拉伸特征 ' + customVal + ' mm',
+      ms:19.4, strategy:'before/after B-Rep Memento', payload:{ command:'ExtrudeCommand', sketchId:'sk_top_face', vectorMm:[0,0,customVal], heightMm:customVal } },
+    sketch_circle: { kind:'sketch_circle', category:'sketch', icon:'circle', title:'草图新增圆 R6', ms:4.8, strategy:'逆命令（移除实体并清理引用）',
+      payload:{ command:'CreateSketchEntityCommand', sketchId:'sk_top_face', entityType:'circle', radiusMm:6, persistentEntityId:'ent_' + Math.floor(Math.random()*900+100) } },
+    sketch_line: { kind:'sketch_line', category:'sketch', icon:'show_chart', title:'草图绘制直线段', ms:3.1, strategy:'逆命令（移除实体）',
+      payload:{ command:'CreateSketchEntityCommand', sketchId:'sk_top_face', entityType:'line', start:[10,12], end:[38,12] } },
+    constraint_h: { kind:'constraint_h', category:'constraint', icon:'horizontal_rule', title:'添加水平约束', ms:2.5, strategy:'逆命令 + 求解坐标快照',
+      payload:{ command:'AddConstraintCommand', constraintType:'horizontal', dofDelta:-1 } },
+    constraint_v: { kind:'constraint_v', category:'constraint', icon:'vertical_align_center', title:'添加垂直约束', ms:2.4, strategy:'逆命令 + 求解坐标快照',
+      payload:{ command:'AddConstraintCommand', constraintType:'vertical', dofDelta:-1 } },
+    dimension_custom: { kind:'dimension', category:'constraint', icon:'straighten', title:'尺寸约束 ' + summary.dimVal.toFixed(1) + ' → ' + Number(customVal).toFixed(1) + ' mm',
+      ms:7.2, strategy:'before/after 参数 + 坐标快照', payload:{ command:'SetDimensionCommand', sketchId:'sk_top_face', constraintId:'dim_height_01', beforeMm:summary.dimVal, afterMm:Number(customVal), mergedFromTyping:true } },
+    boolean_custom: { kind:'boolean_custom', category:'modeling', icon:'call_merge', title:'布尔并集（合并凸台）', ms:51.2, strategy:'before/after B-Rep Memento',
+      payload:{ command:'BooleanCommand', op:'union', toolBodyIds:['tmp_boss_new'], fuzzyValue:1e-6 } },
+    fillet_custom: { kind:'fillet_custom', category:'modeling', icon:'rounded_corner', title:'圆角 R5（选中边）', ms:96.0, strategy:'before/after B-Rep Memento',
+      payload:{ command:'FilletCommand', radiusMm:5, edgePersistentIds:['pe_31','pe_32'] } },
+    shell_custom: { kind:'shell_custom', category:'modeling', icon:'layers', title:'抽壳 3.0 mm', ms:130.0, strategy:'before/after B-Rep Memento',
+      payload:{ command:'ShellCommand', thicknessMm:3.0, openingFaceIds:['pf_top'] } }
+  };
+  const tpl = map[key];
+  return {
+    id: uid, kind: tpl.kind, category: tpl.category, icon: tpl.icon, title: tpl.title,
+    time: t, ms: tpl.ms, tx: 'tx_' + uid.slice(-4), strategy: tpl.strategy, merged: false, payload: tpl.payload
+  };
+}
+
+let pendingBranchCommand = null;
+
+function runNewCommandFromTemplate(key, customVal) {
+  if (key === 'sketch_line') closeModal();
+  const cmd = makeCommandFromTemplate(key, customVal);
+  if (state.cursor < commands.length) {
+    pendingBranchCommand = cmd;
+    const redoCount = commands.length - state.cursor;
+    openModal(`
+      <div class="modal-title">执行新命令将截断重做历史</div>
+      <div class="modal-sub">你当前停留在历史中间位置，后续还有 <b>${redoCount}</b> 个未重做的命令。</div>
+      <div class="branch-banner">
+        <b>即将执行：</b>${escapeHtml(cmd.title)}<br>
+        <b>将被移除的重做分支：</b>${commands.slice(state.cursor).map(c => escapeHtml(c.title)).join('、')}
+      </div>
+      <div class="muted" style="margin-bottom:14px;">若不想丢失后续步骤，可先点击「取消」，再使用「保存为新分支副本」保留当前历史。</div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn" onclick="branchSaveCopy()">另存分支副本</button>
+        <button class="btn btn-danger" onclick="confirmBranchExecute()">截断并执行</button>
+      </div>
+    `);
+  } else {
+    commitNewCommand(cmd);
+  }
+}
+
+function confirmBranchExecute() {
+  closeModal();
+  if (!pendingBranchCommand) return;
+  const removed = commands.length - state.cursor;
+  commands.splice(state.cursor);
+  commitNewCommand(pendingBranchCommand);
+  pendingBranchCommand = null;
+  showToast('已截断 ' + removed + ' 个重做步骤并执行新命令');
+}
+
+function branchSaveCopy() {
+  const branchName = state.docName + '_分支_' + (state.cursor);
+  files.unshift({
+    id: 'fb_' + Date.now(), name: branchName, icon: 'call_split', tint: 3,
+    locs: ['recent','local'], status: 'local', modified: '刚刚', size: '1.85 MB', versions: 1
+  });
+  closeModal();
+  showToast('已将当前撤销位置状态保存为本地分支副本「' + branchName + '」');
+}
+
+function commitNewCommand(cmd) {
+  if (state.cursor < commands.length) commands.splice(state.cursor);
+  commands.push(cmd);
+  state.cursor = commands.length;
+  selectedCmdId = cmd.id;
+  state.selectedCmdIndex = state.cursor - 1;
+  state.undoFilter = 'all';
+  document.querySelectorAll('#undoFilterSeg button').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+  markDirty();
+  renderAll();
+  showToast('已执行：' + cmd.title + '（已压入撤销栈）');
+}
+
+function discardRedoBranch() {
+  const n = commands.length - state.cursor;
+  commands.splice(state.cursor);
+  selectedCmdId = commands[state.cursor - 1] ? commands[state.cursor - 1].id : '';
+  renderAll();
+  showToast('已清理 ' + n + ' 个重做记录');
+}
+
+function clearAllHistoryConfirm() {
+  openModal(`
+    <div class="modal-title">清空会话撤销历史？</div>
+    <div class="modal-sub">此操作仅清空当前内存中的撤销/重做栈，不会回退模型，也不会删除已保存的历史版本。</div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-danger" onclick="executeClearHistory()">确认清空</button>
+    </div>
+  `);
+}
+function executeClearHistory() {
+  commands = [];
+  state.cursor = 0;
+  selectedCmdId = '';
+  closeModal();
+  renderAll();
+  showToast('已清空撤销历史（模型与版本不受影响）');
+}
+
+/* ==================== 工作台交互 ==================== */
+function setPickMode(mode) {
+  state.pickMode = mode;
+  document.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('active', b.dataset.pick === mode));
+  document.getElementById('edgeSelectionMark').style.display = mode === 'edge' ? 'block' : 'none';
+  document.getElementById('pointSelectionMark').style.display = mode === 'point' ? 'block' : 'none';
+  document.getElementById('gizmoGroup').style.opacity = mode === 'face' ? '1' : '0.25';
+  const msgs = {
+    face: '已选中：顶面 Face #12 · 显示推拉 Gizmo',
+    edge: '已选中：圆角边 Edge #07 · 可设置圆角/倒角',
+    point: '已选中：顶点 Vertex #03 · 坐标 (28.0, 56.0, 42.0)'
+  };
+  document.getElementById('vpHud').textContent = msgs[mode];
+}
+
+function selectTool(tool) {
+  state.activeTool = tool;
+  document.querySelectorAll('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+  const bar = document.getElementById('sketchBar');
+  const ctx = document.getElementById('contextPanel');
+  const vpActions = document.getElementById('vpQuickActions');
+  if (tool === 'sketch') {
+    bar.classList.add('show');
+    vpActions.style.display = 'none';
+    ctx.innerHTML = `
+      <div class="row space-between wrap">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--purple);">草图模式 · 草图平面 XY（自动对齐选中面）</div>
+          <div class="muted">Pencil 绘制几何 · 约束求解实时生效 · 草图与约束操作同样进入统一撤销栈</div>
+        </div>
+        <span class="badge badge-purple">剩余自由度 13</span>
+      </div>`;
+  } else if (tool === 'extrude') {
+    bar.classList.remove('show');
+    vpActions.style.display = 'flex';
+    const summary = computeModelSummary();
+    ctx.innerHTML = `
+      <div class="row space-between wrap" style="gap:10px;">
+        <div style="min-width:200px;">
+          <div style="font-size:13px;font-weight:700;">拉伸选中面</div>
+          <div class="muted">拖动箭头实时预览（不压栈）· 松手确认才生成 1 条命令</div>
+        </div>
+        <div class="row" style="flex:1;max-width:310px;">
+          <input type="range" min="5" max="120" step="0.5" value="${summary.dimVal}" style="flex:1;" oninput="document.getElementById('extrudeInput').value=this.value">
+          <input class="input" id="extrudeInput" type="number" step="0.5" value="${summary.dimVal}" style="width:86px;padding:7px;">
+          <span class="muted">mm</span>
+          <button class="btn btn-primary btn-sm" onclick="confirmExtrude()">确认拉伸</button>
+        </div>
+      </div>`;
+  } else {
+    bar.classList.remove('show');
+    vpActions.style.display = 'flex';
+    ctx.innerHTML = `
+      <div class="row space-between wrap">
+        <div>
+          <div style="font-size:13px;font-weight:700;">直接选择模式</div>
+          <div class="muted">Apple Pencil 选择面 / 边 / 点 · 手指单指旋转视图 · 点击尺寸数字精确输入</div>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="selectTool('extrude')">推拉选中面</button>
+      </div>`;
+  }
+}
+
+function exitSketch() {
+  selectTool('select');
+  showToast('草图已闭合求解，可执行拉伸');
+}
+
+function confirmExtrude() {
+  const val = parseFloat(document.getElementById('extrudeInput').value);
+  if (!val || val <= 0) { showToast('请输入大于 0 的拉伸高度'); return; }
+  runNewCommandFromTemplate('extrude_custom', val);
+}
+
+function openDimensionModal() {
+  const cur = computeModelSummary().dimVal;
+  openModal(`
+    <div class="modal-title">精确尺寸输入</div>
+    <div class="modal-sub">目标约束 dim_height_01 · 当前值 ${cur.toFixed(2)} mm · 确认后作为一条可撤销命令提交</div>
+    <label class="form-label">目标尺寸 (mm)</label>
+    <input class="input" id="dimModalInput" type="number" step="0.01" value="${cur.toFixed(2)}" style="font-size:22px;font-weight:700;">
+    <div class="row wrap" style="margin-top:10px;gap:6px;">
+      ${[30, 38, 42, 48, 60].map(v => `<button class="btn btn-sm" onclick="document.getElementById('dimModalInput').value='${v}'">${v} mm</button>`).join('')}
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:18px;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitDimensionModal()">确认并记录命令</button>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById('dimModalInput'); if (el) { el.focus(); el.select(); } }, 50);
+}
+
+function submitDimensionModal() {
+  const v = parseFloat(document.getElementById('dimModalInput').value);
+  if (isNaN(v) || v <= 0) { showToast('请输入有效的正数尺寸'); return; }
+  closeModal();
+  runNewCommandFromTemplate('dimension_custom', v);
+}
+
+function quickModelingTool(kind) {
+  const map = { boolean: 'boolean_custom', fillet: 'fillet_custom', shell: 'shell_custom' };
+  runNewCommandFromTemplate(map[kind]);
+}
+
+function updateWorkspaceChrome() {
+  const canU = state.cursor > 0;
+  const canR = state.cursor < commands.length;
+  document.getElementById('wsUndoBtn').disabled = !canU;
+  document.getElementById('wsRedoBtn').disabled = !canR;
+  document.getElementById('bottomUndoBtn').disabled = !canU;
+  document.getElementById('bottomRedoBtn').disabled = !canR;
+  const nextU = canU ? commands[state.cursor - 1].title : '无可撤销';
+  const nextR = canR ? commands[state.cursor].title : '无可重做';
+  document.getElementById('undoLabel').textContent = nextU;
+  document.getElementById('redoLabel').textContent = nextR;
+  document.getElementById('stepCounter').textContent = state.cursor + ' / ' + commands.length + ' 步';
+  document.getElementById('wsDocName').textContent = state.docName;
+  document.getElementById('wsDocSub').textContent = '.cadoc · r' + state.revision + ' · 单位 mm';
+
+  const pill = document.getElementById('wsSyncPill');
+  if (state.isDirty) {
+    pill.classList.add('dirty');
+    document.getElementById('wsSyncIcon').textContent = 'cloud_upload';
+    document.getElementById('wsSyncText').textContent = '有未落盘更改';
+  } else {
+    pill.classList.remove('dirty');
+    document.getElementById('wsSyncIcon').textContent = 'cloud_done';
+    document.getElementById('wsSyncText').textContent = '已同步 iCloud';
+  }
+
+  const summary = computeModelSummary();
+  document.getElementById('dimFloatVal').textContent = summary.dimVal.toFixed(1) + ' mm';
+  document.getElementById('filletHighlight').style.opacity = summary.filletCount > 0 ? '0.95' : '0';
+  document.getElementById('holeGroup').style.display = summary.holeCount > 0 ? 'block' : 'none';
+}
+
+function manualSave() {
+  if (!state.autoSaveEnabled) { showToast('自动保存已关闭，但仍可手动保存'); }
+  document.getElementById('wsSyncText').textContent = '正在写入…';
+  setTimeout(() => {
+    state.isDirty = false;
+    state.revision++;
+    setSaveSimState('normal');
+    updateWorkspaceChrome();
+    showToast('已原子保存到 .cadoc 并同步 iCloud（修订 r' + state.revision + '）');
+  }, 650);
+}
+
+function openDocInfoModal() {
+  const summary = computeModelSummary();
+  openModal(`
+    <div class="modal-title">${escapeHtml(state.docName)}.cadoc</div>
+    <div class="modal-sub">单文件 ZIP64 容器 · 文档 UUID 8A41F2C0-9D11-4E2A</div>
+    <div class="kv-row"><span class="muted">存储位置</span><span>iCloud Drive / FormaCAD</span></div>
+    <div class="kv-row"><span class="muted">当前修订</span><span class="mono">r${state.revision} (revisionUUID: rev_142…)</span></div>
+    <div class="kv-row"><span class="muted">几何内核</span><span class="mono">OpenCascade 7.8 · BinTools</span></div>
+    <div class="kv-row"><span class="muted">当前实时尺寸</span><b>${summary.dimVal.toFixed(1)} mm</b></div>
+    <div class="kv-row"><span class="muted">撤销栈状态</span><span>第 ${state.cursor} 步 / 共 ${commands.length} 步 · ${state.isDirty ? '未落盘' : '已落盘'}</span></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn" onclick="closeModal();switchTab('storage')">查看容器结构</button>
+      <button class="btn btn-primary" onclick="closeModal()">完成</button>
+    </div>
+  `);
+}
+
+function openQuickVersionModal() {
+  const list = versions.filter(v => v.id !== 'live').slice(0, 4);
+  openModal(`
+    <div class="row space-between" style="margin-bottom:4px;">
+      <div class="modal-title">快速版本恢复</div>
+      <button class="icon-btn" onclick="closeModal()"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-sub">从 3D 工作台直接调取检查点 · 恢复不会覆盖删除任何现有版本</div>
+    ${list.map(v => `
+      <div class="card card-pad" style="margin-bottom:8px;">
+        <div class="row space-between">
+          <div>
+            <div style="font-size:13px;font-weight:700;">${escapeHtml(v.title)}</div>
+            <div class="tiny">${v.time} · ${v.rev} · ${v.size}</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-sm" onclick="closeModal();previewVersion('${v.id}')">预览</button>
+            <button class="btn btn-sm btn-primary" onclick="closeModal();confirmRestoreVersion('${v.id}')">恢复</button>
+          </div>
+        </div>
+      </div>`).join('')}
+    <button class="btn" style="width:100%;margin-top:4px;" onclick="closeModal();switchTab('autosave')">查看完整版本时间线</button>
+  `);
+}
+
+function previewVersion(id) {
+  const v = versions.find(x => x.id === id);
+  if (!v) return;
+  switchTab('workspace');
+  const banner = document.getElementById('previewBanner');
+  banner.classList.add('show');
+  document.getElementById('previewBannerText').textContent = '正在只读预览「' + v.title + '」（' + v.rev + '）';
+  showToast('已进入历史版本只读预览，不会修改当前文档');
+}
+
+function exitVersionPreview() {
+  document.getElementById('previewBanner').classList.remove('show');
+  showToast('已退出预览，回到当前工作状态');
+}
+
+/* ==================== 文件管理 ==================== */
+function statusBadgeHtml(f) {
+  switch (f.status) {
+    case 'synced': return '<span class="badge badge-green cloud-badge"><span class="material-icons">cloud_done</span>已同步</span>';
+    case 'pending': return '<span class="badge badge-amber cloud-badge"><span class="material-icons">cloud_upload</span>待上传</span>';
+    case 'cloud_only': return '<span class="badge badge-blue cloud-badge"><span class="material-icons">cloud_download</span>仅云端</span>';
+    case 'downloading': return '<span class="badge badge-blue cloud-badge"><span class="material-icons">sync</span>下载中</span>';
+    case 'local': return '<span class="badge badge-gray cloud-badge"><span class="material-icons">tablet_mac</span>仅本机</span>';
+    case 'locked': return '<span class="badge badge-red cloud-badge"><span class="material-icons">lock</span>编辑占用</span>';
+    default: return '';
+  }
+}
+
+function renderFiles() {
+  const q = (document.getElementById('fileSearch').value || '').toLowerCase();
+  const grid = document.getElementById('filesGrid');
+  grid.classList.toggle('list-view', state.filesView === 'list');
+  document.getElementById('locBreadcrumb').textContent = locLabels[state.fileLocation];
+  const filtered = files.filter(f => f.locs.includes(state.fileLocation) && f.name.toLowerCase().includes(q));
+  document.getElementById('fileCountLabel').textContent = filtered.length + ' 个项目';
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="card" style="grid-column:1/-1;padding:40px;text-align:center;color:var(--text-tertiary);">
+        <span class="material-icons" style="font-size:48px;color:#CBD5E1;">inbox</span>
+        <div style="font-weight:600;color:var(--text-secondary);margin-top:8px;">该位置暂无匹配的项目</div>
+        <button class="btn btn-sm btn-primary" style="margin-top:10px;" onclick="openNewFileModal()">新建项目</button>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(f => `
+    <div class="card file-card">
+      <div class="file-thumb tint-${f.tint}" onclick="openFileCard('${f.id}')">
+        <span class="material-icons big">${f.icon}</span>
+        ${statusBadgeHtml(f)}
+        <span class="format-tag">.cadoc</span>
+      </div>
+      <div class="file-body">
+        <div>
+          <div class="file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+          <div class="file-meta">${f.modified} · ${f.size} · ${f.versions} 版本</div>
+          ${f.status === 'locked' ? `<div class="tiny" style="color:var(--danger);margin-top:2px;">${escapeHtml(f.lockBy || '')} 正在编辑</div>` : ''}
+          ${f.status === 'downloading' ? '<div class="progress-track"><div class="progress-fill" style="width:65%;"></div></div>' : ''}
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-sm btn-primary" onclick="openFileCard('${f.id}')">打开</button>
+          <button class="icon-btn" style="width:30px;height:30px;" onclick="openFileMenuModal('${f.id}')"><span class="material-icons" style="font-size:18px;">more_vert</span></button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function setLocation(loc) {
+  state.fileLocation = loc;
+  document.querySelectorAll('.loc-item').forEach(el => el.classList.toggle('active', el.dataset.loc === loc));
+  renderFiles();
+}
+
+function toggleFileView() {
+  state.filesView = state.filesView === 'grid' ? 'list' : 'grid';
+  document.getElementById('viewModeBtn').innerHTML = `<span class="material-icons">${state.filesView === 'grid' ? 'grid_view' : 'view_list'}</span>`;
+  renderFiles();
+}
+
+function openFileCard(id) {
+  const f = files.find(x => x.id === id);
+  if (!f) return;
+  if (f.status === 'cloud_only') {
+    f.status = 'downloading';
+    renderFiles();
+    showToast('正在通过 NSFileCoordinator 下载云端占位文件…');
+    setTimeout(() => {
+      f.status = 'synced';
+      if (!f.locs.includes('offline')) f.locs.push('offline');
+      renderFiles();
+      openFileCard(id);
+    }, 1200);
+    return;
+  }
+  if (f.status === 'locked') {
+    showToast('该文件正被 ' + (f.lockBy || '其他设备') + ' 编辑，已为你以只读模式打开');
+  }
+  state.docName = f.name;
+  state.isDirty = false;
+  switchTab('workspace');
+  showToast('已打开 ' + f.name + '.cadoc');
+}
+
+function openFileMenuModal(id) {
+  const f = files.find(x => x.id === id);
+  if (!f) return;
+  const isCloud = f.locs.includes('icloud');
+  openModal(`
+    <div class="row space-between" style="margin-bottom:6px;">
+      <div class="modal-title" style="font-size:16px;">${escapeHtml(f.name)}.cadoc</div>
+      <button class="icon-btn" onclick="closeModal()"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-sub">${f.size} · 修改于 ${f.modified} · 共 ${f.versions} 个版本</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <button class="btn" style="justify-content:flex-start;" onclick="closeModal();openFileCard('${f.id}')"><span class="material-icons">open_in_new</span>打开项目</button>
+      <button class="btn" style="justify-content:flex-start;" onclick="closeModal();switchTab('autosave');showToast('已载入该文件的版本时间线')"><span class="material-icons">history</span>查看版本历史</button>
+      ${f.status === 'cloud_only'
+        ? `<button class="btn" style="justify-content:flex-start;" onclick="closeModal();downloadOnlyFile('${f.id}')"><span class="material-icons">download_for_offline</span>下载到本机以便离线使用</button>`
+        : `<button class="btn" style="justify-content:flex-start;" onclick="closeModal();evictLocalCopy('${f.id}')"><span class="material-icons">cloud_off</span>从设备移除本地副本（保留云端）</button>`}
+      <button class="btn" style="justify-content:flex-start;" onclick="closeModal();moveFileStorage('${f.id}', ${isCloud ? "'local'" : "'icloud'"})">
+        <span class="material-icons">${isCloud ? 'drive_file_move' : 'cloud_upload'}</span>${isCloud ? '复制到「我的 iPad」本地存储' : '上传并移动到 iCloud Drive'}
+      </button>
+      <button class="btn" style="justify-content:flex-start;" onclick="closeModal();showToast('正在后台通过 OCCT 导出 ${escapeHtml(f.name)}.step，完成后弹出系统分享')"><span class="material-icons">ios_share</span>导出为 STEP / STL（使用系统分享面板）</button>
+      <button class="btn" style="justify-content:flex-start;" onclick="openRenameModal('${f.id}')"><span class="material-icons">edit</span>重命名</button>
+      <button class="btn" style="justify-content:flex-start;color:var(--danger);" onclick="closeModal();confirmDeleteFile('${f.id}')"><span class="material-icons">delete</span>移到最近删除</button>
+    </div>
+  `);
+}
+
+function downloadOnlyFile(id) {
+  const f = files.find(x => x.id === id);
+  if (f) { f.status = 'synced'; if (!f.locs.includes('offline')) f.locs.push('offline'); }
+  renderFiles();
+  showToast('已下载到本机，离线状态可正常编辑');
+}
+
+function evictLocalCopy(id) {
+  const f = files.find(x => x.id === id);
+  if (!f) return;
+  if (f.locs.includes('icloud')) {
+    f.status = 'cloud_only';
+    f.locs = f.locs.filter(l => l !== 'offline' && l !== 'local');
+    showToast('已通过 evictUbiquitousItem 释放本机空间，云端文件完好');
+  } else {
+    showToast('这是纯本地文件，移除本地副本会删除数据，请改用「移到最近删除」');
+  }
+  renderFiles();
+}
+
+function moveFileStorage(id, target) {
+  const f = files.find(x => x.id === id);
+  if (!f) return;
+  if (target === 'local') {
+    if (!f.locs.includes('local')) f.locs.push('local');
+    f.status = 'local';
+  } else {
+    if (!f.locs.includes('icloud')) f.locs.push('icloud');
+    f.status = 'pending';
+    setTimeout(() => { f.status = 'synced'; renderFiles(); }, 1500);
+  }
+  renderFiles();
+  showToast('已提交存储位置变更');
+}
+
+function openRenameModal(id) {
+  const f = files.find(x => x.id === id);
+  openModal(`
+    <div class="modal-title">重命名文件</div>
+    <div class="modal-sub">只修改文件名，docUUID 保持不变，历史版本与 iCloud 链接不会断链</div>
+    <input class="input" id="renameInput" value="${escapeHtml(f.name)}">
+    <div class="row" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="executeRename('${f.id}')">确认</button>
+    </div>
+  `);
+}
+function executeRename(id) {
+  const f = files.find(x => x.id === id);
+  const v = document.getElementById('renameInput').value.trim();
+  if (!v) { showToast('文件名不能为空'); return; }
+  f.name = v.replace(/\.cadoc$/i, '');
+  if (state.docName === f.name) state.docName = f.name;
+  closeModal();
+  renderFiles();
+  renderWorkspaceChromeSafe();
+  showToast('已重命名（内部 docUUID 未改变）');
+}
+function renderWorkspaceChromeSafe() { updateWorkspaceChrome(); }
+
+function confirmDeleteFile(id) {
+  const f = files.find(x => x.id === id);
+  openModal(`
+    <div class="modal-title">移到最近删除？</div>
+    <div class="modal-sub">「${escapeHtml(f.name)}.cadoc」将移入最近删除（30 天后清除），其版本索引也会一并归档。</div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-danger" onclick="executeDeleteFile('${id}')">移到最近删除</button>
+    </div>
+  `);
+}
+function executeDeleteFile(id) {
+  const idx = files.findIndex(x => x.id === id);
+  if (idx >= 0) files.splice(idx, 1);
+  closeModal();
+  renderFiles();
+  showToast('已移到最近删除');
+}
+
+function openNewFileModal() {
+  openModal(`
+    <div class="modal-title">新建 CAD 项目</div>
+    <div class="modal-sub">创建单文件 .cadoc 容器，内部自动初始化 manifest、坐标系与默认材质</div>
+    <label class="form-label">项目名称</label>
+    <input class="input" id="newFileName" placeholder="例如：支架连接件_01" value="新建零件_01">
+    <label class="form-label" style="margin-top:12px;">保存位置</label>
+    <label class="radio-row"><input type="radio" name="newLoc" value="icloud" checked><div><b>iCloud Drive</b><div class="tiny">跨设备同步，自动协调并发读写</div></div></label>
+    <label class="radio-row"><input type="radio" name="newLoc" value="local"><div><b>我的 iPad（本地）</b><div class="tiny">完全离线，可在系统「文件」App 中访问</div></div></label>
+    <div class="row" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="createNewFile()">创建并打开</button>
+    </div>
+  `);
+}
+function createNewFile() {
+  const name = (document.getElementById('newFileName').value || '').trim() || '未命名零件';
+  const loc = document.querySelector('input[name="newLoc"]:checked').value;
+  const f = {
+    id: 'fn_' + Date.now(), name, icon: 'view_in_ar', tint: 1,
+    locs: loc === 'icloud' ? ['recent','icloud'] : ['recent','local'],
+    status: loc === 'icloud' ? 'pending' : 'local', modified: '刚刚', size: '42 KB', versions: 1
+  };
+  files.unshift(f);
+  if (loc === 'icloud') setTimeout(() => { f.status = 'synced'; renderFiles(); }, 1600);
+  closeModal();
+  state.docName = name;
+  state.isDirty = false;
+  switchTab('workspace');
+  showToast('已创建并打开 ' + name + '.cadoc');
+}
+
+/* ==================== 自动保存与版本 ==================== */
+function toggleAutoSave(el) {
+  el.classList.toggle('on');
+  state.autoSaveEnabled = el.classList.contains('on');
+  document.getElementById('autosaveNextBadge').textContent = state.autoSaveEnabled ? ('检查间隔：' + state.autosaveInterval) : '已暂停自动保存';
+  showToast(state.autoSaveEnabled ? '已开启自动保存' : '已暂停自动保存（建议仍手动保存）');
+}
+
+function setAutosaveInterval(btn, label) {
+  document.querySelectorAll('#autosaveIntervalSeg button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.autosaveInterval = label;
+  document.getElementById('autosaveNextBadge').textContent = label === '仅手动' ? '已切换为仅手动保存' : '下次检查约 18 秒后';
+}
+
+function setSaveSimState(s) {
+  state.saveSimState = s;
+  document.querySelectorAll('#saveStateChips .state-chip').forEach(b => b.classList.toggle('active', b.dataset.state === s));
+  const hero = document.getElementById('saveHero');
+  hero.className = 'autosave-hero';
+  const conflictCard = document.getElementById('conflictCard');
+  conflictCard.style.display = s === 'conflict' ? 'block' : 'none';
+
+  const map = {
+    normal: { cls:'', icon:'cloud_done', title:'已自动保存并同步到 iCloud', desc:'精密支架_A.cadoc · 修订 r' + state.revision + ' · 1.84 MB · 最近保存 ' + nowTime() },
+    saving: { cls:'neutral', icon:'sync', title:'正在写入一致性快照…', desc:'后台队列编码 JSON 与 B-Rep · 当前 62% · 3D 视图与建模操作不被阻塞' },
+    offline: { cls:'warn', icon:'cloud_off', title:'当前离线 · 更改已安全保存在本机', desc:'已生成 3 个本地恢复检查点 · 网络恢复后将通过 NSFileCoordinator 自动续传' },
+    conflict: { cls:'warn', icon:'call_split', title:'存在并发修改 · 等待你选择保留方式', desc:'两台设备同时修改了同一 iCloud 文档 · 两个版本均已备份，绝不静默丢弃' },
+    error: { cls:'danger', icon:'error', title:'写入目标位置失败（磁盘空间不足）', desc:'已保留本地恢复副本（最新检查点完整可恢复）· 释放空间后可重试保存' }
+  }[s];
+  if (map.cls) hero.classList.add(map.cls);
+  document.getElementById('saveHeroIcon').textContent = map.icon;
+  document.getElementById('saveHeroTitle').textContent = map.title;
+  document.getElementById('saveHeroDesc').textContent = map.desc;
+}
+
+let pipeRunning = false;
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+async function runPipelineDemo() {
+  if (pipeRunning) return;
+  pipeRunning = true;
+  document.getElementById('runPipeBtn').disabled = true;
+  const steps = Array.from(document.querySelectorAll('#savePipeline .pipe-step'));
+  steps.forEach(s => s.className = 'pipe-step');
+  const descs = [
+    '步骤 1：在建模串行队列的下一个空闲窗口采集快照（记录 changeCounter），保证绝不会读到半个布尔运算结果。',
+    '步骤 2：先把完整 ZIP 写入沙盒本地恢复目录。即使接下来 iCloud 卡住，本机修改也绝不会丢。',
+    '步骤 3：在目标同目录写 .tmp.<uuid> 文件并 fsync，完成 SHA-256 校验。',
+    '步骤 4：同卷宗内 rename() 原子替换目标文件——外部观察者只能看到旧完整文件或新完整文件。',
+    '步骤 5：通过 NSFileCoordinator 通知系统文档协调器，交由 iCloud 后台守护进程安全上传。'
+  ];
+  for (let i = 0; i < steps.length; i++) {
+    steps.forEach((s, idx) => {
+      s.classList.toggle('done', idx < i);
+      s.classList.toggle('active', idx === i);
+    });
+    document.getElementById('pipeDesc').textContent = descs[i];
+    await sleep(520);
+  }
+  steps.forEach(s => { s.classList.remove('active'); s.classList.add('done'); });
+  state.isDirty = false;
+  state.revision++;
+  setSaveSimState('normal');
+  updateWorkspaceChrome();
+  document.getElementById('pipeDesc').textContent = '保存完成：所有节点校验一致，changeCounter 未在编码期间变化，dirty 标志已清零。';
+  document.getElementById('runPipeBtn').disabled = false;
+  pipeRunning = false;
+  showToast('自动保存流程演示完成');
+}
+
+function renderVersions() {
+  const list = document.getElementById('versionList');
+  list.innerHTML = versions.map(v => `
+    <div class="ver-item ${v.id === selectedVersionId ? 'selected' : ''}" onclick="selectVersion('${v.id}')">
+      <div class="ver-dot-col"><div class="ver-dot ${v.kind}"></div><div class="ver-line"></div></div>
+      <div style="flex:1;min-width:0;">
+        <div class="row space-between" style="gap:4px;">
+          <div style="font-size:12px;font-weight:700;line-height:1.35;">${escapeHtml(v.title)}</div>
+        </div>
+        <div style="margin-top:4px;"><span class="badge ${v.tagClass}">${v.tag}</span></div>
+        <div class="tiny" style="margin-top:4px;">${v.time} · ${v.size}</div>
+      </div>
+    </div>`).join('');
+  renderVersionDetail();
+}
+
+function selectVersion(id) {
+  selectedVersionId = id;
+  renderVersions();
+}
+
+function renderVersionDetail() {
+  const v = versions.find(x => x.id === selectedVersionId) || versions[0];
+  const isLive = v.id === 'live';
+  document.getElementById('versionDetail').innerHTML = `
+    <div class="row space-between">
+      <span class="badge ${v.tagClass}">${v.tag}</span>
+      <span class="tiny mono">${v.rev}</span>
+    </div>
+    <div style="font-size:16px;font-weight:800;margin-top:10px;">${escapeHtml(v.title)}</div>
+    <div class="muted" style="margin-top:4px;">${v.device} · ${v.time} · ${v.size}</div>
+    <div style="font-size:12px;margin-top:12px;line-height:1.6;">${v.note}</div>
+    <div style="font-size:12px;font-weight:700;margin-top:12px;">相对上一版本的摘要</div>
+    <div class="diff-box">${v.diffs.map(d => `<span class="badge badge-gray">${escapeHtml(d)}</span>`).join('')}</div>
+    <div style="background:#F8FAFC;border-radius:8px;padding:8px 10px;font-size:11px;color:var(--text-secondary);margin-top:8px;">
+      清单信息：schema 1.0.0 · OCCT 7.8.0 · ZIP64 容器 · SHA-256 已验证
+    </div>
+    ${isLive ? `
+      <div class="row" style="margin-top:14px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="createMilestoneModal()">保存为命名里程碑</button>
+        <button class="btn" onclick="switchTab('undo')">会话内撤销</button>
+      </div>` : `
+      <div class="row" style="margin-top:14px;">
+        <button class="btn" style="flex:1;" onclick="previewVersion('${v.id}')"><span class="material-icons">visibility</span>只读预览</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="confirmRestoreVersion('${v.id}')"><span class="material-icons">restore</span>恢复此版本</button>
+      </div>`}
+  `;
+}
+
+function createMilestoneModal() {
+  openModal(`
+    <div class="modal-title">标记里程碑版本</div>
+    <div class="modal-sub">里程碑会永久保留并同步到 iCloud，方便未来回溯关键设计节点</div>
+    <label class="form-label">版本名称</label>
+    <input class="input" id="milestoneName" value="里程碑 v${Math.floor(versions.filter(v=>v.kind==='milestone').length + 9)} · 评审定稿">
+    <label class="form-label" style="margin-top:12px;">备注（可选）</label>
+    <input class="input" id="milestoneNote" placeholder="例如：发给客户确认尺寸的版本">
+    <div class="row" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveMilestone()">创建里程碑</button>
+    </div>
+  `);
+}
+function saveMilestone() {
+  const name = document.getElementById('milestoneName').value.trim() || '未命名里程碑';
+  const note = document.getElementById('milestoneNote').value.trim();
+  const id = 'ms_' + Date.now();
+  state.revision++;
+  versions.splice(1, 0, {
+    id, title: name, kind: 'milestone', tag: '里程碑 · 云端永久保留', tagClass: 'badge-purple',
+    time: '刚刚', device: '本机 iPad Pro', size: '1.84 MB', rev: 'r' + state.revision,
+    note: note || '用户手动创建的里程碑版本，已同步 iCloud。', diffs: ['基于当前状态完整快照', '已生成缩略图']
+  });
+  selectedVersionId = id;
+  closeModal();
+  state.isDirty = false;
+  updateWorkspaceChrome();
+  setSaveSimState('normal');
+  renderVersions();
+  showToast('里程碑已创建并加入 iCloud 同步队列');
+}
+
+function confirmRestoreVersion(id) {
+  const v = versions.find(x => x.id === id);
+  if (!v) return;
+  openModal(`
+    <div class="modal-title">恢复版本「${escapeHtml(v.title)}」</div>
+    <div class="modal-sub">采用非破坏性恢复（Restore as New Revision）</div>
+    <div class="card card-pad" style="background:#F8FAFC;margin-bottom:12px;font-size:12px;line-height:1.7;">
+      1. 若当前有未落盘修改，先将当前状态保存为一个恢复点；<br>
+      2. 把所选版本的内容复制为<b>一个全新的最新修订</b>；<br>
+      3. 原有版本（包括被你恢复的 v8）原封不动，随时可以再次恢复回来。
+    </div>
+    <div class="muted" style="margin-bottom:14px;">提示：版本恢复针对跨天/跨设备的快照；会话内的连续小改动更适合用「撤销」。</div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="executeRestoreVersion('${id}')">确认恢复为新版本</button>
+    </div>
+  `);
+}
+
+function executeRestoreVersion(id) {
+  const src = versions.find(x => x.id === id);
+  if (!src) return;
+  state.revision++;
+  const newId = 'restored_' + Date.now();
+  versions.splice(1, 0, {
+    id: newId, title: '恢复自「' + src.title.split('·')[0].trim() + '」', kind: 'milestone',
+    tag: '恢复产生的新修订', tagClass: 'badge-green', time: '刚刚', device: '本机 iPad Pro',
+    size: src.size, rev: 'r' + state.revision,
+    note: '非破坏性恢复生成的新版本。原始版本 ' + src.rev + ' 依然完整保留在时间线中。',
+    diffs: ['完整还原几何与草图约束', '生成新的 revisionUUID', '清空当前会话撤销栈']
+  });
+  // 版本恢复后重置会话内撤销栈，符合真实架构（避免旧栈命令作用于新文档状态）
+  commands = [];
+  state.cursor = 0;
+  selectedCmdId = '';
+  selectedVersionId = newId;
+  state.isDirty = false;
+  document.getElementById('previewBanner').classList.remove('show');
+  closeModal();
+  setSaveSimState('normal');
+  renderAll();
+  switchTab('workspace');
+  showToast('已恢复为新修订 r' + state.revision + '（会话撤销栈已重置）');
+}
+
+function resolveConflict(mode) {
+  if (mode === 'both') {
+    versions.splice(2, 0, {
+      id: 'branch_mac_' + Date.now(), title: '并发分支 · 来自 MacBook Pro（保留）', kind: 'conflict',
+      tag: '独立副本 · 未覆盖', tagClass: 'badge-amber', time: '刚刚（原修改 21:22）', device: 'MacBook Pro',
+      size: '1.86 MB', rev: 'r142-branch-mac', note: '已另存为独立 .cadoc 分支副本「精密支架_A_并发分支.cadoc」，你可以稍后手动合并特征。',
+      diffs: ['完整保留 MacBook 的修改', '本机当前版本不受影响']
+    });
+    selectedVersionId = versions[2].id;
+    showToast('已将 MacBook 版本保留为独立分支副本，本机版本继续作为当前版本');
+  } else {
+    const chosen = mode === 'local' ? '本机版本（r142）' : '云端版本（r141-mac）';
+    const discarded = mode === 'local' ? '云端版本已归档到冲突历史，未删除' : '本机版本已归档到本地恢复点，未删除';
+    showToast('已选择' + chosen + '作为当前版本；' + discarded);
+  }
+  setSaveSimState('normal');
+  renderVersions();
+}
+
+/* ==================== 撤销页面渲染 ==================== */
+function renderUndoUI() {
+  document.getElementById('cursorBadge').textContent = '位置 ' + state.cursor + '/' + commands.length;
+  document.getElementById('undoPageBtn').disabled = state.cursor <= 0;
+  document.getElementById('redoPageBtn').disabled = state.cursor >= commands.length;
+
+  const bWrap = document.getElementById('branchBannerWrap');
+  if (state.cursor < commands.length) {
+    bWrap.innerHTML = `
+      <div class="branch-banner row space-between wrap">
+        <div>
+          <b>你正位于历史分支的中间（第 ${state.cursor} 步）。</b><br>
+          后续还有 ${commands.length - state.cursor} 个重做命令；此时执行任何新命令，都会触发重做分支截断确认。
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" onclick="doRedo()">先重做一步</button>
+          <button class="btn btn-sm" onclick="jumpToCursor(commands.length)">跳到最新</button>
+          <button class="btn btn-sm btn-danger" onclick="discardRedoBranch()">放弃重做分支</button>
+        </div>
+      </div>`;
+  } else {
+    bWrap.innerHTML = '';
+  }
+
+  const filtered = commands.map((c, idx) => ({ c, idx })).filter(x => state.undoFilter === 'all' || x.c.category === state.undoFilter);
+  const listEl = document.getElementById('commandList');
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div style="padding:30px;text-align:center;" class="muted">该分类下暂无命令记录</div>';
+  } else {
+    listEl.innerHTML = filtered.map(({ c, idx }) => {
+      const isApplied = idx < state.cursor;
+      const meta = categoryMeta[c.category];
+      return `
+        <div class="cmd-item ${c.id === selectedCmdId ? 'selected' : ''} ${!isApplied ? 'redo-pending' : ''}" onclick="selectCommand('${c.id}')">
+          <div class="cmd-icon ${c.category}"><span class="material-icons">${c.icon || meta.icon}</span></div>
+          <div style="flex:1;min-width:0;">
+            <div class="cmd-title">${escapeHtml(c.title)}</div>
+            <div class="cmd-meta">
+              <span class="mono">#${idx + 1}</span><span>${c.time}</span><span>${c.ms} ms</span>
+              ${c.merged ? '<span style="color:var(--purple);">已合并手势</span>' : ''}
+              ${!isApplied ? '<span style="color:var(--warning);">待重做</span>' : ''}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  const selIdx = commands.findIndex(c => c.id === selectedCmdId);
+  const detail = document.getElementById('commandDetail');
+  if (selIdx < 0) {
+    detail.innerHTML = '<div style="padding:30px;text-align:center;" class="muted">选择一个命令查看其参数快照与逆操作策略</div>';
+    return;
+  }
+  const c = commands[selIdx];
+  const meta = categoryMeta[c.category];
+  detail.innerHTML = `
+    <div class="row space-between">
+      <div class="row">
+        <div class="cmd-icon ${c.category}"><span class="material-icons">${c.icon || meta.icon}</span></div>
+        <div>
+          <div style="font-size:14px;font-weight:700;">${escapeHtml(c.title)}</div>
+          <div class="tiny">${meta.label}命令 · 索引 #${selIdx + 1} · 事务 ${c.tx}</div>
+        </div>
+      </div>
+      <span class="badge ${selIdx < state.cursor ? 'badge-green' : 'badge-amber'}">${selIdx < state.cursor ? '已生效' : '已撤销（可重做）'}</span>
+    </div>
+    <div style="margin-top:12px;">
+      <div class="kv-row"><span class="muted">逆操作策略</span><span style="font-weight:600;">${escapeHtml(c.strategy)}</span></div>
+      <div class="kv-row"><span class="muted">内核执行耗时</span><span class="mono">${c.ms} ms</span></div>
+      <div class="kv-row"><span class="muted">手势合并</span><span>${c.merged ? '是 · 连续拖动已合并为单次撤销' : '否 · 单次离散操作'}</span></div>
+      <div class="kv-row"><span class="muted">落盘范围</span><span>仅随会话日志可选写入 Caches，不进 .cadoc 主文件</span></div>
+    </div>
+    <div style="font-size:12px;font-weight:700;margin:12px 0 6px;">序列化命令负载（payloadVersion = 1）</div>
+    <pre class="code-box">${escapeHtml(JSON.stringify(c.payload, null, 2))}</pre>
+    <div class="row space-between wrap" style="margin-top:12px;">
+      <div class="tiny">点击跳转只改变文档回放位置，不会立刻销毁重做栈</div>
+      <div class="row">
+        <button class="btn btn-sm" onclick="jumpToCursor(${selIdx})">回退到此步之前</button>
+        <button class="btn btn-sm btn-primary" onclick="jumpToCursor(${selIdx + 1})">执行到此步之后</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== 存储与类图 ==================== */
+function selectPkgEntry(key) {
+  document.querySelectorAll('#pkgTree .tree-item').forEach(el => el.classList.toggle('selected', el.dataset.entry === key));
+  const e = pkgEntries[key];
+  if (!e) return;
+  document.getElementById('pkgDetail').innerHTML = `
+    <div class="row space-between wrap">
+      <div style="font-size:15px;font-weight:800;" class="mono">${escapeHtml(e.title)}</div>
+      <span class="badge badge-blue">${escapeHtml(e.badge)}</span>
+    </div>
+    <div style="font-size:12px;line-height:1.7;margin:10px 0;color:var(--text-secondary);">${e.desc}</div>
+    <pre class="code-box">${escapeHtml(e.code)}</pre>
+    <div class="tiny" style="margin-top:8px;">ZIP 压缩方式：${escapeHtml(e.compression)}</div>
+  `;
+}
+
+async function playFlow(mode) {
+  const nodes = Array.from(document.querySelectorAll('#flowNodes .flow-node'));
+  nodes.forEach(n => { n.className = 'flow-node'; });
+  const result = document.getElementById('flowResult');
+  result.textContent = '正在模拟执行时序…';
+  for (let i = 0; i < nodes.length; i++) {
+    nodes.forEach((n, idx) => { if (idx < i && !n.classList.contains('fail')) n.className = 'flow-node ok'; });
+    nodes[i].className = 'flow-node active';
+    await sleep(450);
+    if (mode === 'fail' && i === 3) {
+      nodes[i].className = 'flow-node fail';
+      nodes[4].className = 'flow-node';
+      result.innerHTML = '<b style="color:var(--danger);">iCloud 写入第 4 步失败：</b>目标卷暂不可写或 iCloud 账户被暂停。<br><b style="color:var(--success);">系统保护结果：</b>第 3 步写入的本地恢复副本完整存在，dirty 标志保持 true，UI 顶部出现黄色「已保存在本机 · 等待重试」状态；每 30 秒退避重试，用户建模不被阻塞，绝不把未写完的临时文件暴露给 iCloud。';
+      nodes[i].innerHTML += '';
+      return;
+    }
+    nodes[i].className = 'flow-node ok';
+  }
+  result.innerHTML = '<b style="color:var(--success);">保存成功：</b>本地恢复副本与目标 .cadoc 均已落盘并通过校验。若编码期间用户又画了草图（changeCounter 增大），系统已自动排入下一轮增量保存。';
+}
+
+function downloadPersistenceDoc() {
+  const md = document.getElementById('designDocSource').textContent.trim();
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'CAD-文件与撤销系统-类图与持久化方案.md';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('已开始下载完整设计说明 Markdown');
+}
+
+/* ==================== 汇总渲染与快捷键 ==================== */
+function renderAll() {
+  updateWorkspaceChrome();
+  renderFiles();
+  renderUndoUI();
+  renderVersions();
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') { closeModal(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
+    if (e.shiftKey) doRedo(); else doUndo();
+  }
+});
+
+renderAll();
+selectPkgEntry('manifest');
+</script>
+
+<script type="text/markdown" id="designDocSource">
+# CAD 应用文件与撤销系统：类图与持久化方案
+
+> 适用平台：iPadOS（iPad 优先，兼容后续 macOS）  
+> 几何内核：OpenCascade（OCCT 7.8+）  
+> UI 与桥接：SwiftUI + Objective-C++（建模内核保持纯 C++）  
+> 配套原型：`prototype-html/prototype-cad-file-undo-v1.html`
+
+---
+
+## 1. 核心架构决策
+
+### 1.1 先把三件事彻底分开
+
+很多 CAD 项目早期失败，是因为把「撤销栈」「自动保存」「历史版本」混成了一套数据。本方案强制分离：
+
+| 子系统 | 用户心智 | 生命周期 | 存储位置 | 是否跨设备同步 | 数据形态 |
+|---|---|---|---|---|---|
+| 撤销/重做（Undo/Redo） | 撤销刚才这几步操作 | 默认仅当前文档会话 | 内存 LRU + `Library/Caches` 临时溢出快照 | 不同步 | Command 参数 + 前后 B-Rep Memento 引用 |
+| 自动保存（AutoSave） | 当前修改不要丢 | 实时覆盖「工作文档」 | `.cadoc` 工作文件 + 本地恢复副本 | 通过文件协调同步 `.cadoc` | 完整一致的工作文档状态 |
+| 历史版本（Version History） | 回到上周/昨天那个方案 | 跨天、跨会话、长期保留 | `VersionStore`（里程碑 + 本地恢复点） | 手动里程碑同步 iCloud；高频恢复点保留本机 | 内容寻址去重后的完整快照引用集 |
+
+关键规则：
+
+1. **自动保存绝不依赖撤销栈**。自动保存写的是建模文档的当前一致性状态，而不是把 undo 栈从头重放一遍。
+2. **版本恢复不压入普通 Undo 栈**。执行「恢复历史版本」时，先把当前未落盘状态存为恢复点，再生成一个**新的最新修订（Restore as New Revision）**，同时清空当前会话的 Undo 栈（防止旧栈里的局部命令作用于已整体替换的几何拓扑）。用户若要反悔这次恢复，去版本时间线再恢复一次即可，安全且语义明确。
+3. **会话内撤销默认不写入 `.cadoc` 主文件**。重开文档时默认不恢复上次会话的撤销栈，避免持久化拓扑引用跨版本失效。可选开启「崩溃恢复命令日志」，仅用于未正常退出时的恢复提示。
+
+### 1.2 `.cadoc` 采用单文件 ZIP64 容器，而不是目录包
+
+| 方案 | iCloud 同步风险 | 原子替换 | 读取局部条目 | 结论 |
+|---|---|---|---|---|
+| 目录包（Bundle，多文件文件夹） | iCloud 按子文件逐个上传，另一端可能看到「新 manifest + 旧 B-Rep」的中间态 | 需先同步整目录，rename 目录在 iCloud 语义下复杂 | 方便 | 不推荐作为主文档格式 |
+| **单文件 ZIP64 容器 `.cadoc`** | 整个文件一个版本，上传完成前外部只见旧完整文件 | **同卷 rename 原子替换** | 通过中央目录 seek 读取单个 entry | **推荐** |
+| 纯 JSON 单文件 + 内嵌 base64 B-Rep | 无目录包问题 | 可原子替换 | base64 体积膨胀约 33%，解析整文件耗时 | 仅用于极小原型，不推荐 |
+
+### 1.3 内部几何用 OCCT `BinTools` 二进制，JSON 存参数与拓扑意图
+
+- **B-Rep 精确几何**：`BinTools::Write` / `BinTools::Read`（或 `BinTools_ShapeSet` 自定义封装）输出紧凑二进制，保留精确曲面/曲线定义、拓扑共享关系与公差，速度远快于文本解析，不引入 STEP 转换误差。
+- **不存三角网格进主存档**：`Poly_Triangulation` 属于派生缓存，体积大、重算容易。保存时只存精确 B-Rep，打开后按需 `BRepMesh_IncrementalMesh` 增量网格化。
+- **参数、草图、约束、特征树存 JSON**：可读、可 diff、便于 AI 辅助生成与后续格式迁移。
+- **交换格式与内部格式严格分离**：STEP（AP214/AP242）用于外部 CAD 精确几何交换；IGES 仅建议作为导入兼容（导出建议 STEP）；STL 仅导出离散网格用于 3D 打印，三者都**不能**存草图约束和特征历史，绝不拿它们当 `.cadoc` 内部存储。
+- **关于 OCAF（TDF 文档框架）**：OCAF 自带 Label/Attribute 树和事务，但会把应用绑定到 OCAF 的序列化格式与标签命名体系，跨 SwiftUI 做命令合并和 JSON 版本 diff 反而绕路。本方案选择「自管 JSON 文档模型 + OCCT 纯几何 B-Rep 编解码」，架构更透明可控。
+
+---
+
+## 2. `.cadoc` 容器结构规范
+
+### 2.1 包内条目布局
+
+```text
+精密支架_A.cadoc                 # 单个 ZIP64 文件（UTI: public.data 子类型，导入扩展名 cadoc）
+├── manifest.json                # 入口清单（JSON, UTF-8, deflate）
+├── document.json                # 场景树 / Body 实例 / 特征 DAG / 材质 / 单位（JSON, deflate）
+├── sketches/
+│   ├── sk_base_profile.json     # 每张草图的几何 + 约束内聚存储（JSON, deflate）
+│   └── sk_rib.json
+├── brep/
+│   ├── index.json               # ShapeId -> 条目名 / 字节数 / SHA-256 索引（JSON, deflate）
+│   ├── body_01.bin              # 精确 B-Rep（OCCT BinTools 二进制，ZIP store）
+│   └── body_02.bin
+├── toponaming.json              # 拓扑持久命名映射（TNP 防护，JSON, deflate）
+├── meta/
+│   └── provenance.json          # 来源（新建 / STEP 导入文件名与导入时间）等审计信息
+└── thumbnails/
+    └── preview.png              # 512×512 预览图（PNG, store）
+```
+
+容器编码规则：
+
+1. 条目名统一 UTF-8，路径分隔符只用 `/`，禁止 `..` 和绝对路径（防 Zip Slip）。
+2. JSON 条目用 `deflate(level=6)`（iOS 原生 `Compression.framework` 的 `COMPRESSION_ZLIB` 即可，无需引第三方库）。
+3. `BinTools` 二进制本身较紧凑，用 `ZIP_STORED` 免去二次压缩 CPU 开销。
+4. 先写所有数据条目，最后写 `manifest.json`（或保留首个 Local Header 占位，结束时回填）再写 **Central Directory**；未写完的临时 ZIP 缺少合法中央目录，天然无法被误读成完整文档。
+5. `manifest.json` 中记录每个条目的未压缩字节数与 `SHA-256`，打开时按需校验（不必每次全量解压校验缩略图）。
+
+### 2.2 核心 JSON 示例与字段约束
+
+#### `manifest.json`
+
+```json
+{
+  "format": "formacad.package",
+  "schemaVersion": "1.0.0",
+  "minReaderVersion": "1.0",
+  "appBuild": "26.12.29.1",
+  "occtVersion": "7.8.0",
+  "docUUID": "8A41F2C0-9D11-4E2A-9C01-2A7D9C0E1001",
+  "revisionUUID": "7C9E2B11-1111-4A2B-9C01-ABCDEF123456",
+  "parentRevisionUUID": "1B8D1A00-2222-4B3C-8D02-ABCDEF123457",
+  "units": "mm",
+  "createdAt": "2026-12-29T11:00:00Z",
+  "modifiedAt": "2026-12-29T13:24:06Z",
+  "originDeviceName": "iPad Pro",
+  "entries": {
+    "document.json": { "uncompressedSize": 8192, "sha256": "3f9a..." },
+    "brep/body_01.bin": { "uncompressedSize": 881120, "sha256": "91bc..." }
+  }
+}
+```
+
+字段约束：
+
+- `schemaVersion` 遵循语义化版本：主版本号不兼容时高版本 App 只读降级或提示升级，**禁止低版本 App 直接覆盖高版本文件**。
+- `units` 允许 `mm` / `cm` / `m` / `in`；OCCT 内部统一按 `mm` 建模时，序列化前显式按 `units` 换算并在读取时反算，严禁隐式假设。
+- `revisionUUID` 与 `parentRevisionUUID` 构成修订链，是 iCloud 冲突检测时判断「后继版本」还是「分叉版本」的依据。
+
+#### `document.json`
+
+```json
+{
+  "bodies": [
+    {
+      "id": "body_02",
+      "name": "立板拉伸体",
+      "brepEntry": "brep/body_02.bin",
+      "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      "material": { "baseColorLinear": [0.62, 0.68, 0.76], "metallic": 0.35, "roughness": 0.42 },
+      "visible": true,
+      "suppressed": false,
+      "sourceFeatureId": "f_ext_02"
+    }
+  ],
+  "features": [
+    { "id": "f_box_01", "type": "box", "params": { "w": 80, "d": 56, "h": 12 }, "outputs": ["body_01"] },
+    { "id": "f_ext_02", "type": "extrude", "params": { "sketchId": "sk_base_profile", "distanceMm": 30, "taperDeg": 0 }, "outputs": ["body_02"] }
+  ],
+  "featureOrder": ["f_box_01", "f_ext_02"]
+}
+```
+
+#### `sketches/sk_01.json`（几何与约束内聚）
+
+```json
+{
+  "sketchId": "sk_01",
+  "name": "底座轮廓",
+  "plane": { "origin": [0, 0, 12], "xDir": [1, 0, 0], "yDir": [0, 1, 0] },
+  "entities": [
+    { "id": "ent_014", "type": "circle", "center": [28.0, 26.0], "radius": 8.0, "construction": false },
+    { "id": "ent_016", "type": "line", "p1": [0.0, 56.0], "p2": [80.0, 56.0], "construction": false }
+  ],
+  "constraints": [
+    { "id": "c_horiz_1", "type": "horizontal", "targets": ["ent_016"], "driving": true },
+    { "id": "dim_height_01", "type": "distance", "targets": ["ent_016"], "value": 42.0, "driving": true }
+  ],
+  "solverMeta": { "expectedDOF": 13, "lastSolverStatus": "converged", "tolerance": 1e-7 }
+}
+```
+
+#### `brep/*.bin` 二进制块封装
+
+`BinTools::Write` 原生流外包一层极小的应用头，便于版本识别：
+
+```text
+偏移 0:  4 字节魔数 "FCB1"
+偏移 4:  4 字节 UInt32 小端，B-Rep 负载字节数 N
+偏移 8:  N 字节 OCCT BinTools B-Rep 流
+末尾:    32 字节 SHA-256 摘要
+```
+
+封装层 `BRepBinCodec` 负责：
+
+- 写入前剥离三角剖分缓存（`BRepTools::Clean(shape)`），避免把旧 mesh 写进 B-Rep；
+- 读取后检查 OCCT 主/次版本兼容性，调用 `BRepCheck_Analyzer` 验证有效性，失败时尝试 `ShapeFix_Shape` 修复并在 UI 中明确告知「导入后执行了拓扑修复」，不静默吞掉。
+
+### 2.3 拓扑命名问题（TNP）防护：`toponaming.json`
+
+直接建模最高频的崩溃来源不是撤销本身，而是**回退/修改上游特征后，下游的圆角或抽壳选错了边**（例如原来 `edgeIndex = 7` 的边在布尔后变成了 9 号边）。
+
+对策：所有边/面选择都绑定持久元素 ID（`pe_018`），不持久化裸 `edgeIndex`：
+
+- 元素 ID 记录创建它的特征 `createdByFeature` 与几何签名（曲线类型、方向、长度、相邻面持久 ID 组合哈希）。
+- 重算或撤销恢复后，先按「来源特征 + 签名」在新 B-Rep 中重定位。
+- 定位失败且候选不唯一时：将下游特征标记为「需重新选择引用」（UI 红色警告，选中下游特征时高亮候选边），**绝不静默圆角到错误的边上**。
+
+---
+
+## 3. 核心类图
+
+以下为可直接渲染的 Mermaid 类图（与原型内置 SVG 类图一致，并补充了完整接口签名）：
+
+```mermaid
+classDiagram
+direction TB
+
+class DocumentViewModel {
+  +Bool canUndo
+  +Bool canRedo
+  +SyncState syncState
+  +Bool isDirty
+  +undo()
+  +redo()
+  +requestSave()
+  +restoreVersion()
+}
+
+class DocumentSession {
+  +UUID docUUID
+  +URL fileURL
+  +UInt64 changeCounter
+  +Bool isDirty
+  +executeCommand()
+  +performUndo()
+  +performRedo()
+  +captureConsistentSnapshot()
+  +applySnapshot()
+}
+
+class AutoSaveService {
+  -TimeInterval interval
+  -Bool isSaving
+  -UInt64 capturedChangeCounter
+  +scheduleFlush()
+  +flushNow()
+  +flushBeforeEnteringBackground()
+}
+
+class VersionService {
+  +listVersions()
+  +createMilestone()
+  +previewRevision()
+  +restoreAsNewRevision()
+  +computeDiff()
+}
+
+class CommandStack {
+  -Command undoList
+  -Command redoList
+  -UInt maxDepth
+  -Transaction activeTx
+  +execute()
+  +undo()
+  +redo()
+  +beginTransaction()
+  +commitTransaction()
+  +cancelTransaction()
+  +truncateRedoBranch()
+  +clear()
+}
+
+class UndoableCommand {
+  <<interface>>
+  +UUID id
+  +String kind
+  +CommandCategory category
+  +Int payloadVersion
+  +InverseStrategy strategy
+  +execute()
+  +undo()
+  +redo()
+  +encodePayload()
+  +canMerge()
+}
+
+class ModelingCommand {
+  +Data brepBeforeRef
+  +Data brepAfterRef
+  +String[] affectedBodyIds
+}
+
+class SketchCommand {
+  +String sketchId
+  +Data sketchBeforeJson
+  +Data sketchAfterJson
+}
+
+class ConstraintCommand {
+  +String constraintId
+  +Double beforeValue
+  +Double afterValue
+  +Data solvedBeforeState
+  +Data solvedAfterState
+}
+
+class ExtrudeCommand
+class BooleanCommand
+class FilletCommand
+class SetDimensionCommand
+
+class MementoSnapshot {
+  +String[] bodyBlobHashes
+  +Data documentJsonPatch
+  +Data sketchJsonMap
+  +restore()
+}
+
+class ModelDocument {
+  +registerShape()
+  +updateShape()
+  +removeShape()
+  +getShape()
+}
+
+class ConstraintSolver {
+  +solve()
+  +checkConsistency()
+}
+
+class TopoNameMap {
+  +bindPersistentIds()
+  +rebindAfterRebuild()
+}
+
+class CadPackageCodec {
+  +encodeToFile()
+  +decodeFromURL()
+  +copyUnchangedRawEntries()
+}
+
+class BRepBinCodec {
+  +writeShape()
+  +readShape()
+}
+
+class AtomicFileWriter {
+  +writeAtomically()
+  -fsyncFull()
+  -atomicRename()
+}
+
+class VersionRepository {
+  +storeContentAddressedBlob()
+  +commitRevision()
+  +loadSnapshot()
+  +garbageCollectUnreferencedBlobs()
+}
+
+class CloudFileStore {
+  +coordinateWrite()
+  +coordinateRead()
+  +ensureDownloaded()
+  +evictLocalCopyIfClean()
+  +observeExternalChanges()
+}
+
+DocumentViewModel --> DocumentSession : 绑定状态
+DocumentSession *-- CommandStack : 持有唯一命令栈
+DocumentSession *-- AutoSaveService : 自动保存协调
+DocumentSession --> VersionService : 发起版本操作
+DocumentSession *-- ModelDocument : C++ 文档模型
+
+CommandStack o-- UndoableCommand : 压入/弹出
+UndoableCommand <|.. ModelingCommand
+UndoableCommand <|.. SketchCommand
+UndoableCommand <|.. ConstraintCommand
+ModelingCommand <|-- ExtrudeCommand
+ModelingCommand <|-- BooleanCommand
+ModelingCommand <|-- FilletCommand
+ConstraintCommand <|-- SetDimensionCommand
+ModelingCommand --> MementoSnapshot : 引用前后快照
+UndoableCommand --> ModelDocument : 在建模串行队列读写
+ModelDocument *-- TopoNameMap : 持久元素映射
+ModelDocument --> ConstraintSolver : 草图约束求解
+
+AutoSaveService --> CadPackageCodec : 序列化快照
+CadPackageCodec *-- BRepBinCodec : 编解码精确几何
+CadPackageCodec --> AtomicFileWriter : 同目录临时文件落盘
+AtomicFileWriter --> CloudFileStore : 文件协调器内原子替换
+VersionService --> VersionRepository : 读写版本库
+VersionRepository --> AtomicFileWriter : CAS blob 原子落盘```
+
+---
+
+## 4. 撤销 / 重做机制详细设计
+
+### 4.1 统一 Command 信封（Envelope）
+
+所有命令持久化（内存或崩溃日志）时使用统一外层信封，`payload` 按 `kind` + `payloadVersion` 解析：
+
+```json
+{
+  "id": "cmd_01JG9Z8K3M",
+  "seq": 42,
+  "category": "constraint",
+  "kind": "constraint.dimension.set",
+  "payloadVersion": 1,
+  "label": "尺寸约束 38.0 → 42.0 mm",
+  "createdAt": "2026-12-29T13:23:50Z",
+  "transactionId": "tx_01JG9Z8J99",
+  "inverseStrategy": "inverse_with_solver_state",
+  "beforeRef": { "stateHash": "sha256:..." },
+  "afterRef": { "stateHash": "sha256:..." },
+  "affectedShapeIds": ["body_02"],
+  "affectedSketchIds": ["sk_top_face"],
+  "payload": {
+    "sketchId": "sk_top_face",
+    "constraintId": "dim_height_01",
+    "beforeMm": 38.0,
+    "afterMm": 42.0
+  }
+}
+```
+
+`inverseStrategy` 三种枚举：
+
+- `inverse`：参数化逆操作可精确表达，如「添加一条圆」。Undo 删除该 `persistentEntityId`；Redo **重新注册时使用原 `entityId` / `ShapeId`**，而不是生成新 ID（否则已引用它的后续对象会断链）。
+- `memento`：拓扑不可安全求逆，如布尔、圆角、抽壳、直接推拉 B-Rep 面。**同时记录 `before` 与 `after` 两份 B-Rep Memento**，Undo 恢复 `before`，Redo 直接恢复 `after`，不重跑内核（彻底避免 OCCT 布尔/圆角非确定性导致的重做结果差异）。
+- `inverse_with_solver_state`：用于草图约束。除恢复约束参数外，同时记录求解后实体几何参数快照，防止约束求解器在不同初值下收敛到对称的另一解（如矩形翻转）。
+
+### 4.2 各类型操作的撤销策略映射
+
+| 操作类型 | 代表命令 | 默认策略 | Undo / Redo 行为 | 内存开销 |
+|---|---|---|---|---|
+| 基本体创建 | `CreateBoxCommand`、`CreateCylinderCommand` | `inverse`（固定 ID） | Undo 移除 `createdShapeId`；Redo 按原 `ShapeId` 恢复注册 | 极小（仅参数） |
+| 拉伸 / 旋转 / 扫掠 / 放样 | `ExtrudeCommand` 等 | `memento`（或基于特征定义重建的确定性 Memento） | 恢复前后实体快照；原始草图引用关系同步恢复 | 每次增量涉及 body 的 B-Rep blob |
+| 布尔并/差/交 | `BooleanCommand` | `memento`（before/after） | 恢复目标体 before / after；工具的临时体在快照中一并记录 | 涉及体 B-Rep（按 blob hash 去重） |
+| 圆角 / 倒角 / 抽壳 / 拔模 | `FilletCommand` 等 | `memento`（before/after） | 同上；直接推拉连续拖动只压入一次（begin/end） | 单 body B-Rep 压缩后几十 KB ~ 数 MB |
+| 草图几何增删改/修剪/镜像 | `SketchCommand` | `inverse` + 局部 JSON 快照 | 恢复该草图实体数组前后 JSON（单草图仅几 KB~几十 KB） | 极小 |
+| 约束添加/删除/尺寸修改 | `ConstraintCommand` | `inverse_with_solver_state` | 恢复约束表 + 求解后坐标快照，重设 DOF 状态 | 极小 |
+
+### 4.3 事务（Transaction）与合并规则
+
+手势拖动绝不能每帧生成一条命令。采用两级机制：
+
+1. **预览层（Preview Overlay，不进 CommandStack）**：
+   - 手指/Pencil 拖动 Gizmo 时，只修改渲染层的临时变换矩阵或轻量 preview shape，60Hz 刷新但 `changeCounter` 不变，不触发自动保存。
+   - 松手（`touchUp`）或输入框回车时，用最终参数构造 1 条 `Command` 提交给 `CommandStack.execute`。
+2. **显式事务边界**（用于连续数值微调、一键多步操作）：
+
+| 场景 | 事务开启 | 事务关闭 / 合并条件 |
+|---|---|---|
+| Gizmo 推拉 / 圆角滑块拖动 | 按下 Gizmo | 抬起手指 → commit；全程预览合并为 1 步 |
+| 数字键盘连续输入同一尺寸 | 聚焦该尺寸输入框 | 点确认/关闭键盘 → commit（同 `constraintId` 可 `mergeLast`） |
+| 草图连续修剪（Trim）多段线 | 用户点选第一笔（或进入一次修剪会话） | 切换工具/点击空白/超过 2.5 秒无操作（可选） |
+| 宏操作（如「全部倒角 R2」） | `beginTransaction("批量圆角")` | 所有子操作在同一串行队列完成后一次性 commit |
+
+`CommandStack.mergeLast` 规则：新命令与栈顶命令必须满足「同 `transactionId` 或（同 `kind` 且同 `constraintId` 且间隔 < 2 秒且无其他类型命令穿插）」才允许合并，合并后**保留最早的 `before`、最新的 `after`**。
+
+### 4.4 重做分支与栈容量策略
+
+- **重做分支截断**：`cursor < undoList.count` 时执行新命令，会丢弃 `redo` 分支。
+  - 量产默认体验：直接截断并给非阻塞轻提示「已在新方向创建修改，原重做步骤已移除」，不打断连续建模心流；
+  - 设置项提供「截断前确认」；交互原型中展示了该确认弹窗与「另存为分支副本」保护路径，方便评审验证分支安全性。
+- **容量与内存治理**：
+  - 栈步数默认上限 256 步（可配置 64~1000）；
+  - 内存中的 Memento 对象采用 `NSCache` / 自研 LRU（预算 64 MB，受内存警告 `didReceiveMemoryWarning` 时减半并溢写磁盘）；
+  - 溢写快照存 `Library/Caches/UndoMementos/<sha256>.brep`，开启 `isExcludedFromBackup = true`，绝不放进 iCloud 目录；
+  - 超出最大步数的旧命令直接淘汰，其独占引用且不再被版本库引用的快照 blob 异步回收。
+
+---
+
+## 5. 自动保存与崩溃恢复
+
+### 5.1 为什么不能直接在定时器回调里读 `ModelDocument`
+
+OCCT 的 `TopoDS_Shape` 非线程安全。如果定时器在 UI 线程读 shape，而建模串行队列正在执行一次布尔运算，读到的可能是修改到一半的拓扑。因此快照采集必须遵循：
+
+1. `DocumentSession`（MainActor）只维护 `isDirty` 和单调递增的 `changeCounter`（任何已提交的命令完成后 +1；拖动预览阶段不加）。
+2. `AutoSaveService` 定时检查：若 `!isDirty || isSaving || !autoSaveEnabled` 直接返回。
+3. 投递「采集任务」到建模串行队列尾部——它一定排在前序所有命令之后执行，采集到的是逻辑一致的状态。
+4. 采集产出**不可变 `DocumentSnapshot`**（纯 JSON Data + 引用计数稳定的二进制 blob 数据块，不含 OCCT 裸指针），记录 `capturedChangeCounter`。
+5. 回到后台 IO/编码队列：流式写 ZIP64、压缩、写临时文件、落盘。编码期间用户继续建模完全不受影响。
+6. 写完后比对：若 `document.changeCounter == capturedChangeCounter`，才清零 `isDirty`；否则保持 `isDirty = true` 并立即调度下一轮增量保存（**防止并发修改被误标为已保存**）。
+
+### 5.2 完整时序图
+
+```mermaid
+sequenceDiagram
+    participant UI as 用户 / SwiftUI
+    participant S as DocumentSession (MainActor)
+    participant Q as 建模串行队列 (OCCT)
+    participant A as AutoSaveService
+    participant C as CadPackageCodec (后台队列)
+    participant L as 本地 Recovery 目录
+    participant F as AtomicFileWriter + NSFileCoordinator
+    participant I as iCloud Drive
+
+    UI->>S: 执行命令 / 确认数值修改
+    S->>Q: 投递 Command::Execute
+    Q-->>S: 完成（固定 ShapeId 更新）
+    S->>S: changeCounter += 1, isDirty = true
+
+    Note over A: 到达自动保存间隔 (dirty=true)
+    A->>Q: 请求一致性快照 (排在当前命令后)
+    Q->>Q: 生成 JSON + 脏 B-Rep 不可变 blob
+    Q-->>A: DocumentSnapshot (capturedChangeCounter = N)
+
+    A->>C: 流式编码 ZIP64 + SHA-256
+    C->>L: 先写本地恢复副本 latest.cadoc.tmp → rename latest.cadoc
+    Note over L: 此步完成即已具备崩溃恢复能力
+
+    C->>F: 写目标同目录 .tmp.uuid (posix_fallocate 预分配)
+    F->>F: F_FULLFSYNC + fsync → close
+    F->>F: 在 NSFileCoordinator coordinateWritingItem 内 rename
+    F->>I: 系统 ubiquity 守护进程异步上传新完整文件
+
+    alt currentChangeCounter == N
+        C-->>A: 写盘成功
+        A->>S: 若计数未变则 isDirty = false
+    else 编码期间又有新修改
+        A->>A: 保持 isDirty = true，立即排下一轮保存
+    end
+```
+
+### 5.3 iOS/macOS 原子写入的工程细节
+
+1. **同目录临时文件**：`<targetDir>/.<filename>.tmp.<UUID>`，与目标文件在同一文件系统卷宗，否则 `rename()` 会退化为跨设备 copy + unlink，失去原子性并报 `EXDEV`。
+2. **磁盘满预防（ENOSPC）**：写之前用 `posix_fallocate(fd, 0, expectedSize)` 预分配空间；若剩余空间不足立即失败，不留下半拉文件。同时捕获 `write()` 返回短写（short write）循环写满或抛错。
+3. **真正刷盘**：iOS APFS 上普通 `fsync(fd)` 不保证盘片介质掉电安全，推荐调用 `fcntl(fd, F_FULLFSYNC)`（不支持时回退 `fsync`）。随后 `close(fd)`，执行 `rename(tmp, target)`，再对**父目录 fd** 执行一次 `fsync`，保证目录项持久化。
+4. **iCloud 协调**：对 iCloud Drive 目标路径的所有读写与替换，必须包在 `NSFileCoordinator.coordinate(writingItemAt:options:.forReplacing, ...)` 或 `UIDocument` 的协调写入闭包内，绝不用裸 `FileManager.replaceItemAt` 绕过协调器写 ubiquity 文件。
+5. **后台文件保护等级**：目标文档与本地 Recovery 目录的文件保护属性设为 `NSFileProtectionCompleteUntilFirstUserAuthentication`。这样用户解锁过一次设备后，即使随后锁屏，App 进入后台时的最后一次自动保存依然能写盘；若设为默认的 `NSFileProtectionComplete`，锁屏后写盘会直接报权限错误导致丢最后一步。
+6. **本地恢复副本先行**：第 3 步先把完整快照落盘到应用沙盒内的 `Library/Application Support/Recovery/<docUUID>/latest.cadoc`（本地路径不依赖 iCloud 网络），成功后再写 iCloud 目标文件。若 iCloud 写入失败或超时：
+   - 保留本地恢复副本与 `isDirty = true`；
+   - UI 顶部状态变为「已保存在本机 · 等待同步重试」；
+   - 按指数退避重试（30s → 60s → 120s，上限 5 分钟），用户继续建模不受阻。
+7. **崩溃恢复入口**：每次正常退出或成功提交目标文件后，删除 Recovery 对应清理标记（或写入 `committedRevisionUUID`）。下次启动时若发现 `Recovery/latest.cadoc` 的 `revisionUUID` 比磁盘 `.cadoc` 更新（或存在未被认领的临时文件 `.tmp.*`），启动页弹出非模态横幅：「检测到上次未正常结束编辑时的修改（时间 xx:xx），是否恢复？」——恢复操作**创建新修订**，不覆盖原文件。
+
+---
+
+## 6. 历史版本库与去重存储
+
+### 6.1 目录与内容寻址（CAS）
+
+```text
+VersionStore/
+└── <docUUID>/
+    ├── index.json                     # 版本索引（原子写入）
+    └── blobs/
+        └── <sha256前2位>/<完整sha256>.bin   # 按前缀分桶，避免单目录文件过多
+```
+
+- **版本条目 `RevisionMeta`** 不内嵌 B-Rep 本体，只存：
+  - `revisionUUID`、`parentRevisionUUID`、标题、备注、创建时间、设备名；
+  - `kind`（`milestone` / `checkpoint` / `conflictBranch`）；
+  - 文档 JSON 压缩后 blob hash，以及每个 `bodyId` 对应 B-Rep blob 的 hash 列表；
+  - 缩略图 blob hash 与摘要 diff 统计（如新增 1 特征、修改 2 约束）。
+- **去重收益**：连续 10 次圆角尝试只改了一个零件，其余 20 个零件的 B-Rep hash 完全不变，10 个版本共享同一份未变零件 blob，磁盘增量极小。
+
+### 6.2 写入顺序与崩溃安全（关键不变量）
+
+**永远按「数据在前、引用在后」的顺序落盘：**
+
+```text
+第 1 步：写入新 blob（若 hash 已存在则跳过）→ fsync → 原子 rename 到 blobs/<hash>.bin
+第 2 步：写入 RevisionMeta 文件 revisions/<revUUID>.json.tmp → fsync → rename
+第 3 步：原子更新 index.json（加入新 revision 引用）
+```
+
+这样即使在第 2 步前断电，也只会留下「没有 revision 引用的孤儿 blob」，绝不会出现「index.json 引用了不存在的 blob」。后台 GC 只清理「不被任何 revision 引用且创建时间超过 24 小时」的孤儿 blob，宽限期保证正在写入的并发任务不会误删。
+
+### 6.3 保留策略（防止存储爆炸）
+
+| 版本类型 | 存储位置 | 是否同步 iCloud | 淘汰策略 |
+|---|---|---|---|
+| 手动里程碑（Milestone） | VersionStore（受保护的 Documents/Application Support 同步目录） | 是 | 用户手动删除，永不自动清理；支持导出独立 `.cadoc` |
+| 本地自动恢复点（Checkpoint） | `Library/Application Support/VersionCheckpoints/` | 否 | 环形保留最近 20 个，或最长保留 7 天（先到先淘汰） |
+| iCloud 系统文件版本（`NSFileVersion`） | 系统管理 | 是（系统行为） | 仅作底层兜底，**不作为**产品承诺的长期历史界面来源 |
+
+### 6.4 版本对比（Diff）摘要怎么算
+
+无需做复杂 B-Rep 几何布尔差来做 UI 摘要，三层轻量对比即可：
+
+1. **JSON 参数层**：对 `document.json` 的 `featureOrder` / `features` 和每张草图 JSON 做结构化 diff（忽略 key 顺序的 canonical JSON 对比），产出 `+1 拉伸`、`修改 2 个尺寸约束`、`-1 草图圆` 等可读的变更标签。
+2. **几何 blob 层**：比较各 `bodyId` 的 B-Rep blob hash，标记 `几何变更的零件：立板拉伸体、底座`；未变的零件直接跳过。
+3. **拓扑有效性提示**：若某零件 hash 改变，预览恢复时调用 `BRepCheck_Analyzer` 检查目标快照健康状态。
+
+---
+
+## 7. iCloud 与本地文件管理
+
+### 7.1 三类存储位置与 Info.plist 配置
+
+| 位置 | 路径形态 | 配置 / API | 适用场景 |
+|---|---|---|---|
+| iCloud Drive（App 文件夹） | `FileManager.default.url(forUbiquityContainerIdentifier:)` 下 `Documents/` | `NSUbiquitousContainers`（Info.plist 声明 `NSUbiquitousContainerIsDocumentScopePublic = true`，让用户在「文件」App 看到 App 文件夹） | 多设备协作主力存储 |
+| 我的 iPad（App 沙盒本地） | `FileManager.default.urls(for: .documentDirectory, ...)` | `UIFileSharingEnabled = true`、`LSSupportsOpeningDocumentsInPlace = true` | 完全离线、隐私项目、大装配 |
+| 「文件」App 第三方提供方（SMB、WebDAV、Box 等） | 通过 `UIDocumentPickerViewController` 获取 security-scoped URL | `startAccessingSecurityScopedResource()`，编辑期间保持持有并在关闭时 `stop...` | 外部协作；**建议默认导入副本到本地编辑，完成后「导出/写回」**，避免第三方 File Provider 慢速或断连导致写冲突 |
+
+### 7.2 iCloud 文件状态与打开流程
+
+通过 `NSMetadataQuery` 监听 `NSMetadataQueryUbiquitousDocumentsScope`（或自建 `UIDocumentBrowserViewController` / 文件列表配合 `NSMetadataQuery`），关注属性：
+
+- `NSMetadataUbiquitousItemDownloadingStatusKey`：
+  - `NSMetadataUbiquitousItemDownloadingStatusNotDownloaded` → 仅占位文件（UI 显示云朵下载图标）；
+  - `NSMetadataUbiquitousItemDownloadingStatusDownloading` → 下载中（显示进度条）；
+  - `NSMetadataUbiquitousItemDownloadingStatusDownloaded` / `Current` → 已在本机可读。
+- `NSMetadataUbiquitousItemIsUploadingKey` / `IsUploadedKey`：决定是否允许 `evictUbiquitousItem` 释放本地副本。**只有已上传完成且本地无未同步脏数据时**才执行 `evictUbiquitousItem`，否则先强制保存并等待上传完成（或直接提示用户当前不能释放）。
+
+**打开云端占位文件的流程：**
+1. 不在主线程阻塞等待；UI 卡片立即显示「正在从 iCloud 下载…」及百分比进度。
+2. 调用 `FileManager.default.startDownloadingUbiquitousItem(at: url)`。
+3. 下载完成后，在后台队列通过 `NSFileCoordinator`（`.forReading`）读取文件 Data/流，交给 `CadPackageCodec` 解压校验 SHA-256。
+4. 校验失败（如文件损坏或被截断）时不崩溃：显示「文件校验失败」错误卡，提供「从本地恢复点打开」与「重新从 iCloud 下载」两个出口。
+
+### 7.3 并发编辑与冲突解决（绝不静默覆盖）
+
+iCloud Drive **不提供**强一致分布式文件锁。因此：
+
+- **软锁提示（Presence Lease）**：打开云端文档时在文档同级写 `<docName>.editing.<deviceId>.json`（含设备名、心跳时间戳，每 20 秒续期，正常关闭删除）。其他设备看到未过期心跳（< 60 秒）时提示「xxx 的 iPad 正在编辑此文档」，提供「只读打开」或「仍要继续编辑（将产生独立分支副本）」。
+- **外部变更通知**：`NSFilePresenter.presentedItemDidChange()` / `NSFileVersion` 回调触发：
+  - 本地 `!isDirty` → 安全重载最新版本，保留当前相机视角并轻提示「已同步其他设备的新修改」；
+  - 本地 `isDirty` 或有未落盘命令 → **不自动重载**，将远端版本下载为冲突候选修订，进入冲突对比 UI（如原型中的冲突卡片）。
+- **冲突处理默认策略**：
+  - 默认选项「两者都保留」：本机继续作为当前工作版本，把对端版本另存为 `原名_冲突分支_日期.cadoc`（完整独立文档），用户可在两文档间手动复制特征/几何。
+  - 用户显式选择其中一方覆盖时，**被放弃的一方也必须归档到 VersionStore 的 `conflictBranch` 版本里**，永不物理丢失。
+
+---
+
+## 8. 线程安全与撤销命令执行约束
+
+1. **单一串行队列所有权**：`ModelDocument` 及其内部所有 `TopoDS_Shape` 只归属建模串行队列（`DispatchQueue(label: "cad.modeling.serial", qos: .userInitiated)`）。Command 的 `execute` / `undo` / `redo` 全部封装为 block 投递到该队列。
+2. **Undo/Redo 也是普通串行任务**：它们在队列里与新建模命令严格 FIFO 排队。用户快速连点 5 次撤销时，入队 5 个串行任务（或在 UI 层合并为一次 `jumpTo(cursor - 5)` 更高效——UI 连点节流 16ms 内合并步数）。
+3. **命令执行期间锁住栈游标**：`CommandStack` 本身维护在 MainActor（只存元数据引用），但 `isProcessingCommand` 期间新到的命令排队；`ModelDocument` 的实际状态变更只发生在串行队列，UI 的进度/禁用态由队列完成回调驱动。
+4. **Memento 恢复后刷新渲染与拓扑映射**：
+   - 快照恢复（undo/redo 或版本恢复）完成后，重建 `shapes` 索引（固定 `ShapeId` 不变），标记受影响 shape 的 GPU mesh 缓存 dirty；
+   - 若 Memento 快照中包含旧 `TopoDS_Shape`，恢复时执行 `shape.Copy()`（深拷贝底层拓扑，避免后续布尔/移动操作污染快照里的原始对象），再触发增量三角化。这一点非常关键：**存入 Memento 的对象与文档中活跃的对象必须是隔离拷贝**。
+5. **手势取消保护**：拖动 Gizmo 过程中来了系统手势打断或 `scenePhase` 变化 → 丢弃 preview overlay，回到该命令执行前的已提交状态，不压入半条命令。
+
+---
+
+## 9. 异常场景与兜底矩阵
+
+| 异常场景 | 检测方式 | 系统行为 | 用户感知 |
+|---|---|---|---|
+| 写到一半 App 被强杀 / 断电 | 启动发现 `.tmp.<uuid>` 残留或 Recovery 修订更新 | 不读 `.tmp`；保留主 `.cadoc` 完好；检查 Recovery 是否更新 | 启动后横幅提示「恢复未保存更改」 |
+| iCloud 存储配额已满 | 写入返回 `NSFileWriteOutOfSpaceError` / iCloud 上传失败状态 | 本地 Recovery 与本地副本完整保留，目标 iCloud 文件不被破坏；退避重试 | 黄色提示「iCloud 空间不足，更改已保存在本机」，提供购买空间/另存本地按钮 |
+| iPad 本地磁盘满 | `posix_fallocate` 或 write 返回 `ENOSPC` | 清理 `Caches/UndoMementos` 后可重试；绝不截断目标原文件 | 明确告知剩余空间不足，引导清理缓存 |
+| 文件 schema 主版本高于当前 App | `manifest.schemaVersion` 主版本不匹配 | 拒绝以写模式打开，只展示元数据和缩略图 | 提示升级 App，不覆盖原文件 |
+| B-Rep 二进制损坏 | ZIP CRC / SHA-256 校验失败或 `BinTools::Read` 异常 | 隔离损坏 entry，尝试其他 body 加载（按 Body 隔离，单零件损坏不拖垮整个装配） | 场景正常打开其余零件，损坏零件位置显示占位框与「该零件几何损坏」标记 |
+| 快照内存超限 | 收到内存警告或 Memento 体积 > 阈值 | LRU 溢写磁盘或淘汰最老可丢弃的非固定快照；优先保住手动里程碑 | 用户无感，极端情况下仅「最多可撤销步数」减少并轻提示 |
+
+---
+
+## 10. 验收测试清单（可直接转测试用例）
+
+1. **Undo/Redo 一致性测试**：随机生成 500 步混合操作（建模/草图/约束，比例 4:3:3），在任意中间位置 k 执行「Undo 全部 → Redo 全部」，最终每个 `bodyId` 的 `BinTools` 序列化字节 SHA-256 与初始第 k 步**完全一致**（验证 Memento 恢复而非重算漂移）。
+2. **固定 ID 保持测试**：撤销创建实体后再重做，其 `ShapeId` 与草图 `persistentEntityId` 必须等于首次创建时的 ID；后续引用它的圆角命令 Undo/Redo 后不发生断链。
+3. **拖动合并且仅 1 步**：模拟一次持续 2 秒的 Gizmo 拖动（产生 120 次 preview 回调），抬起后 Undo 栈长度只 +1，一次撤销即回到拖动前尺寸。
+4. **分支截断测试**：在第 5 步（共 10 步）执行新命令，确认 `cursor` 变为 6，`redo` 栈为空；开启「另存分支副本」确认原分支完整存入文件列表。
+5. **kill -9 原子性测试**：在自动保存编码中、写 `.tmp` 中、rename 前三个时刻分别强杀进程，重启后 `.cadoc` 永远是合法 ZIP 且 SHA-256 通过；Recovery 中可找回最新未提交修改。
+6. **磁盘满测试**：模拟目标卷可用空间为 0，执行自动保存，断言原 `.cadoc` 字节级未被改动，Recovery 目录处理符合预期，UI 显示可操作的错误状态。
+7. **双机 iCloud 冲突测试**：两台设备离线各自修改同一文档的不同尺寸约束后同时联网，断言不静默丢任何一方的修改，冲突 UI 出现且「两者都保留」生成两份可独立打开的完整 `.cadoc`。
+8. **版本库去重测试**：对含 20 个零件的装配连续保存 10 个只改 1 个零件的版本，检查 VersionStore 总磁盘增量 < 全量存储的 30%。
+9. **拓扑映射失效显式化测试**：修改上游草图删除一条边，使下游圆角的持久边 ID 无唯一匹配，断言圆角被标记为「引用失效待确认」而不是自动圆到另一条边。
+
+---
+
+内容由 AI 生成
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+	"appId": "com.formacad.prototype",
+	"appName": "FormaCAD",
+	"webDir": "dist",
+	"bundledWebRuntime": false,
+	"ios": {
+		"contentInset": "never",
+		"backgroundColor": "#F3F5F9"
+	},
+	"packageClassList": []
+}

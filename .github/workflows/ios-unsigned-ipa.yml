@@ -6,6 +6,8 @@ name: iOS unsigned IPA
 # are built for this commit rather than taken from a release.
 on:
   push:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:

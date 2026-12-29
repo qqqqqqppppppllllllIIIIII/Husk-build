@@ -1,0 +1,105 @@
+name: FormaCAD UI iOS unsigned IPA
+
+on:
+  push:
+    branches:
+      - formacad-ui-ios
+    paths:
+      - "FormaCAD/**"
+      - ".github/workflows/formacad-ui-ipa.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: formacad-ui-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Capacitor unsigned IPA
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: FormaCAD/package-lock.json
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          sw_vers
+          pod --version
+
+      - name: Install Capacitor dependencies
+        working-directory: FormaCAD
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Sync Capacitor web assets into iOS
+        working-directory: FormaCAD
+        run: npx cap sync ios
+
+      - name: CocoaPods install
+        working-directory: FormaCAD/ios/App
+        run: |
+          set -o pipefail
+          pod install 2>&1 | tee "$GITHUB_WORKSPACE/pod.log"
+
+      - name: Archive unsigned iOS device build
+        working-directory: FormaCAD/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath build/App.xcarchive \
+            archive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Package and verify unsigned IPA
+        run: |
+          set -euo pipefail
+          ARCHIVE="FormaCAD/ios/App/build/App.xcarchive"
+          APP_SRC=$(find "$ARCHIVE/Products/Applications" -maxdepth 1 -type d -name "*.app" | head -n1)
+          echo "Found app: $APP_SRC"
+          test -n "$APP_SRC"
+          rm -rf Payload FormaCAD-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_SRC" Payload/
+          APP_NAME=$(basename "$APP_SRC")
+          test -d "Payload/$APP_NAME/public"
+          test -f "Payload/$APP_NAME/public/index.html"
+          zip -qr FormaCAD-unsigned.ipa Payload
+          unzip -l FormaCAD-unsigned.ipa | head -30
+          shasum -a 256 FormaCAD-unsigned.ipa | tee FormaCAD-unsigned.ipa.sha256
+          ls -lh FormaCAD-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: formacad-unsigned-ipa
+          path: |
+            FormaCAD-unsigned.ipa
+            FormaCAD-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formacad-build-logs
+          path: |
+            build.log
+            pod.log
+          if-no-files-found: ignore
+          retention-days: 7

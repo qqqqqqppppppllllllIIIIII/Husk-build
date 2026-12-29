@@ -1,0 +1,14 @@
+{
+  "name": "formacad-prototype-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FormaCAD interactive UI prototype packaged as an iOS app via Capacitor",
+  "scripts": {
+    "sync:ios": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "7.6.10",
+    "@capacitor/core": "7.6.10",
+    "@capacitor/ios": "7.6.10"
+  }
+}
