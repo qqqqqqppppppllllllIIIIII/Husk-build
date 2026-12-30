@@ -4,8 +4,8 @@ name: iOS unsigned IPA
 # the IPA as a workflow artifact. Runs the repository's own clean build
 # (scripts/ci_build.sh) so the QEMU/ANGLE/MoltenVK/rppairing dylibs the app embeds
 # are built for this commit rather than taken from a release.
+# 只在手动触发：Husk 与 Loom 分支互不影响，避免每次推送都排队抢 macOS runner
 on:
-  push:
   workflow_dispatch:
 
 jobs:

@@ -1,9 +1,9 @@
 name: DSChat unsigned IPA
 
 # 构建 DS Chat（SwiftUI，iOS 18 / iPhone+iPad）：无签名 ipa，供侧载工具自行重签。
+# 只在手动触发：避免每次推送都和 Loom 一起排队抢 macOS runner
 on:
   workflow_dispatch:
-  push:
 
 permissions:
   contents: read
