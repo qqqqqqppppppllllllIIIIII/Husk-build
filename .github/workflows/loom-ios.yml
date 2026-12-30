@@ -42,10 +42,20 @@ jobs:
 
   # 单 macos runner 完成：OCCT 双切片（带缓存）→ xcframework → App 编译 → 测试 → 未签名 ipa
   ios:
-    runs-on: macos-15
+    # macos-15 已无法分配到 runner（排队 1 小时被取消），改用 macos-26
+    runs-on: macos-26
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+
+      - name: 工具链
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          xcodebuild -version
+          sw_vers
+          xcodebuild -downloadComponent MetalToolchain || true
 
       - name: 恢复 OCCT 真机缓存
         id: cache-device
