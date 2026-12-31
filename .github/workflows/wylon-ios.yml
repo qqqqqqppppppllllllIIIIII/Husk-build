@@ -1,0 +1,138 @@
+name: Wylon iOS
+
+# 构建 Wylon（WKWebView 外壳 App，iPhone + iPad）：无签名 ipa，侧载工具安装时自行重签。
+on:
+  push:
+    branches:
+      - "wylon-ios"
+    paths:
+      - "Wylon/**"
+      - ".github/workflows/wylon-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wylon-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          xcodebuild -version
+          sw_vers
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: Wylon
+        run: |
+          xcodegen generate --spec project.yml
+          ls -la Wylon.xcodeproj
+
+      - name: Build (unsigned)
+        working-directory: Wylon
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Wylon.xcodeproj \
+            -scheme Wylon \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Wylon.app"
+          test -d "$APP"
+          OUT="$RUNNER_TEMP/Wylon-ipa"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/Payload"
+          ditto "$APP" "$OUT/Payload/Wylon.app"
+          cd "$OUT"
+          ditto -c -k --sequesterRsrc --keepParent Payload Wylon-unsigned.ipa
+          ls -l Wylon-unsigned.ipa
+          unzip -l Wylon-unsigned.ipa | grep -E "Payload/Wylon.app/(Wylon|Info.plist)$"
+          shasum -a 256 Wylon-unsigned.ipa
+
+      - name: Verify bundle metadata
+        run: |
+          set -euo pipefail
+          PLIST="$RUNNER_TEMP/Wylon-ipa/Payload/Wylon.app/Info.plist"
+          plutil -p "$PLIST"
+          # 真机族 1( iPhone ) + 2( iPad ) 都必须存在
+          FAMILY=$(plutil -extract UIDeviceFamily json -o - "$PLIST")
+          echo "UIDeviceFamily=$FAMILY"
+          echo "$FAMILY" | grep -q '1' && echo "$FAMILY" | grep -q '2'
+          # 竖屏 + 两个横屏
+          plutil -extract UISupportedInterfaceOrientations json -o - "$PLIST"
+          plutil -extract "UISupportedInterfaceOrientations~ipad" json -o - "$PLIST"
+          # 必须是未签名
+          if codesign -dv "$RUNNER_TEMP/Wylon-ipa/Payload/Wylon.app" 2>&1 | grep -q "Authority=Apple"; then
+            echo "意外的签名身份"; exit 1
+          fi
+          echo "未签名 ipa 校验通过"
+
+      - name: Smokerun（iPad 模拟器，非阻塞）
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          xcodebuild -project Wylon/Wylon.xcodeproj -scheme Wylon -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ddsim" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build > "$RUNNER_TEMP/build-sim.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build-sim.log" | head -30; exit 0; }
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin);print(next((x['udid'] for k,v in d['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPad')),''))")
+          echo "模拟器 $UDID"
+          [ -z "$UDID" ] && exit 0
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/ddsim/Build/Products/Debug-iphonesimulator/Wylon.app"
+          xcrun simctl launch --console "$UDID" cn.wylon.dashboard > "$RUNNER_TEMP/app.log" 2>&1 &
+          sleep 35
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/ipad.png" || true
+          xcrun simctl terminate "$UDID" cn.wylon.dashboard || true
+          tail -20 "$RUNNER_TEMP/app.log" || true
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wylon-unsigned-ipa
+          path: ${{ runner.temp }}/Wylon-ipa/Wylon-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wylon-smoke
+          path: |
+            ${{ runner.temp }}/ipad.png
+            ${{ runner.temp }}/app.log
+          if-no-files-found: ignore
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wylon-build-log
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/build-sim.log
+          if-no-files-found: ignore
