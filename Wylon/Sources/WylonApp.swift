@@ -4,7 +4,7 @@ import SwiftUI
 struct WylonApp: App {
     var body: some Scene {
         WindowGroup {
-            BrowserScreen()
+            RootView()
         }
     }
 }

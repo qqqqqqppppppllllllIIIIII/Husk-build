@@ -1,0 +1,5 @@
+{
+  "baseURL": "https://api.wylon.cn/v1",
+  "apiKey": "sk-tp-RG70aORx_9FU5SkOwvkW0sVjPbwL2F0snYbpnHxka",
+  "model": "ZhipuAI/GLM-5.4"
+}

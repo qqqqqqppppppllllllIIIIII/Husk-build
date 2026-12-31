@@ -87,6 +87,17 @@ jobs:
           if codesign -dv "$RUNNER_TEMP/Wylon-ipa/Payload/Wylon.app" 2>&1 | grep -q "Authority=Apple"; then
             echo "意外的签名身份"; exit 1
           fi
+          # 接口配置随包分发（明文 json，便于核对内置 key 的存放方式）
+          test -f "$RUNNER_TEMP/Wylon-ipa/Payload/Wylon.app/config.json"
+          python3 - "$RUNNER_TEMP/Wylon-ipa/Payload/Wylon.app/config.json" <<'PY'
+          import json, sys
+          cfg = json.load(open(sys.argv[1]))
+          print("baseURL:", cfg.get("baseURL"))
+          print("model:", cfg.get("model"))
+          key = cfg.get("apiKey", "")
+          print("apiKey:", (key[:8] + "…" + key[-4:]) if len(key) > 12 else "(空)")
+          assert key.startswith("sk-tp-"), "内置 key 缺失"
+          PY
           # 必须不带任何本地 HTML 快照（离线副本在 App 内不可用）
           if unzip -l "$RUNNER_TEMP/Wylon-ipa/Wylon-unsigned.ipa" | grep -Ei "\.(html?|webarchive|mhtml)$"; then
             echo "包内不应包含本地 HTML 快照"; exit 1
