@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
 
 /// 应用内可停留的域名范围。
@@ -84,6 +85,8 @@ struct WebView: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
+        // 持久化 cookie / localStorage：重开应用保持登录态
+        configuration.websiteDataStore = .default()
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
@@ -111,9 +114,10 @@ struct WebView: UIViewRepresentable {
         coordinator.detach()
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, UIDocumentPickerDelegate {
         private let model: WebModel
         private var observations: [NSKeyValueObservation] = []
+        private var pendingOpenPanel: (([URL]?) -> Void)?
 
         init(model: WebModel) {
             self.model = model
@@ -190,6 +194,51 @@ struct WebView: UIViewRepresentable {
                 }
             }
             return nil
+        }
+
+        // MARK: - 文件选择（<input type="file">）
+
+        /// 站点 prepare → PUT → confirm 的上传流程需要真实本地文件：
+        /// 用系统文件选择器并以拷贝方式交付，避免安全作用域 URL 在异步上传中失效。
+        func webView(_ webView: WKWebView,
+                     runOpenPanelWith parameters: WKOpenPanelParameters,
+                     initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping ([URL]?) -> Void) {
+            guard let presenter = Self.topViewController() else {
+                completionHandler(nil)
+                return
+            }
+            pendingOpenPanel = completionHandler
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+            picker.allowsMultipleSelection = parameters.allowsMultipleSelection
+            picker.delegate = self
+            presenter.present(picker, animated: true)
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            finishOpenPanel(urls)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            finishOpenPanel(nil)
+        }
+
+        private func finishOpenPanel(_ urls: [URL]?) {
+            guard let completion = pendingOpenPanel else { return }
+            pendingOpenPanel = nil
+            completion(urls?.isEmpty == true ? nil : urls)
+        }
+
+        private static func topViewController() -> UIViewController? {
+            let windows = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+            let keyWindow = windows.first(where: { $0.isKeyWindow }) ?? windows.first
+            var top = keyWindow?.rootViewController
+            while let presented = top?.presentedViewController {
+                top = presented
+            }
+            return top
         }
 
         // MARK: - 加载结果

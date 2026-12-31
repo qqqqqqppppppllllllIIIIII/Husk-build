@@ -87,6 +87,10 @@ jobs:
           if codesign -dv "$RUNNER_TEMP/Wylon-ipa/Payload/Wylon.app" 2>&1 | grep -q "Authority=Apple"; then
             echo "意外的签名身份"; exit 1
           fi
+          # 必须不带任何本地 HTML 快照（离线副本在 App 内不可用）
+          if unzip -l "$RUNNER_TEMP/Wylon-ipa/Wylon-unsigned.ipa" | grep -Ei "\.(html?|webarchive|mhtml)$"; then
+            echo "包内不应包含本地 HTML 快照"; exit 1
+          fi
           echo "未签名 ipa 校验通过"
 
       - name: Verify AppIcon variants
