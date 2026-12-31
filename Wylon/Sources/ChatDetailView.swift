@@ -28,8 +28,19 @@ struct ChatDetailView: View {
             composer
         }
         .background(Color(.systemBackground))
-        .navigationTitle(store.conversation(conversationID)?.title ?? "Wylon")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 1) {
+                    Text(store.conversation(conversationID)?.title ?? "Wylon")
+                        .font(.headline)
+                        .lineLimit(1)
+                    Text("凭据：\(store.credentialSource)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
         .onChange(of: photoItem) { item in
             guard let item else { return }
             Task {
@@ -90,15 +101,17 @@ struct ChatDetailView: View {
 
     private func errorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.caption)
-                .foregroundStyle(.orange)
+            Glyph(kind: .spark, size: 13, color: .orange)
             Text(message)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("关闭") { store.errorMessage = nil }
-                .font(.caption)
+            Button {
+                store.errorMessage = nil
+            } label: {
+                Glyph(kind: .close, size: 12, color: .secondary)
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -118,21 +131,17 @@ struct ChatDetailView: View {
             }
             HStack(alignment: .bottom, spacing: 6) {
                 PhotosPicker(selection: $photoItem, matching: .images) {
-                    Image(systemName: "photo")
-                        .font(.system(size: 17))
+                    Glyph(kind: .photo, size: 19)
                         .frame(width: 32, height: 34)
                 }
-                .foregroundStyle(Theme.accent)
 
                 Button {
                     showDocuments = true
                 } label: {
-                    Image(systemName: "doc")
-                        .font(.system(size: 17))
+                    Glyph(kind: .doc, size: 19)
                         .frame(width: 32, height: 34)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Theme.accent)
 
                 TextField("发消息给 Wylon", text: $draft, axis: .vertical)
                     .lineLimit(1...6)
@@ -153,12 +162,11 @@ struct ChatDetailView: View {
                         store.send(text)
                     }
                 } label: {
-                    Image(systemName: isStreaming ? "stop.fill" : "arrow.up")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
+                    Glyph(kind: isStreaming ? .stop : .send, size: 17, color: .white)
                         .frame(width: 34, height: 34)
                         .background(
-                            Circle().fill(canSend || isStreaming ? Theme.accent : Color(.systemGray3))
+                            Circle().fill(canSend || isStreaming ? AnyShapeStyle(Theme.brandGradient)
+                                                                : AnyShapeStyle(Color(.systemGray3)))
                         )
                 }
                 .buttonStyle(.plain)
@@ -176,16 +184,14 @@ struct ChatDetailView: View {
             HStack(spacing: 8) {
                 ForEach(store.draftAttachments) { attachment in
                     HStack(spacing: 6) {
-                        Image(systemName: attachment.kind == .image ? "photo" : "doc.text")
-                            .font(.caption2)
+                        Glyph(kind: attachment.kind == .image ? .photo : .doc, size: 11, color: .secondary)
                         Text(attachment.name)
                             .font(.caption2)
                             .lineLimit(1)
                         Button {
                             store.removeDraftAttachment(attachment.id)
                         } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.caption2)
+                            Glyph(kind: .close, size: 10, color: .secondary)
                         }
                         .buttonStyle(.plain)
                     }
@@ -216,13 +222,17 @@ struct MessageRow: View {
                 if !message.attachments.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(message.attachments) { attachment in
-                            Label(attachment.name,
-                                  systemImage: attachment.kind == .image ? "photo" : "doc.text")
-                                .font(.caption2)
-                                .lineLimit(1)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Capsule().fill(Color.white.opacity(isUser ? 0.18 : 0.10)))
+                            HStack(spacing: 5) {
+                                Glyph(kind: attachment.kind == .image ? .photo : .doc,
+                                      size: 10,
+                                      color: isUser ? .white : Theme.accent)
+                                Text(attachment.name)
+                                    .font(.caption2)
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(Color.white.opacity(isUser ? 0.18 : 0.10)))
                         }
                     }
                 }
@@ -247,7 +257,8 @@ struct MessageRow: View {
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(isUser ? Theme.accent : Color(.secondarySystemBackground))
+                    .fill(isUser ? AnyShapeStyle(Theme.brandGradient)
+                                 : AnyShapeStyle(Color(.secondarySystemBackground)))
             )
             .foregroundStyle(isUser ? Color.white : Color.primary)
 
@@ -267,10 +278,13 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            LogoMark(size: 54)
+            BrandMark(size: 56)
                 .padding(.bottom, 4)
-            Text("有什么可以帮你？")
-                .font(.title3.weight(.semibold))
+            HStack(spacing: 7) {
+                Glyph(kind: .spark, size: 15)
+                Text("有什么可以帮你？")
+                    .font(.title3.weight(.semibold))
+            }
             ForEach(suggestions, id: \.self) { suggestion in
                 Button {
                     onSuggestion(suggestion)
@@ -278,9 +292,7 @@ struct WelcomeView: View {
                     HStack {
                         Text(suggestion).font(.callout)
                         Spacer(minLength: 12)
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        Glyph(kind: .chevron, size: 12, color: .secondary)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)

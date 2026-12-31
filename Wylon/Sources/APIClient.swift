@@ -23,6 +23,12 @@ enum APIError: LocalizedError {
 /// OpenAI 兼容的 /chat/completions 调用（流式）。
 struct APIClient {
     let config: AppConfig
+    let apiKey: String
+
+    init(config: AppConfig = .current, apiKey: String? = nil) {
+        self.config = config
+        self.apiKey = apiKey ?? config.apiKey
+    }
 
     private var completionsURL: URL? {
         let base = config.baseURL.hasSuffix("/") ? String(config.baseURL.dropLast()) : config.baseURL
@@ -39,7 +45,7 @@ struct APIClient {
                     request.timeoutInterval = 120
                     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                     request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-                    request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
+                    request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
                     request.httpBody = try JSONEncoder().encode(
                         ChatRequestBody(model: config.model, stream: true, messages: messages)
                     )

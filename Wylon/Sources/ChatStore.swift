@@ -9,16 +9,20 @@ final class ChatStore: ObservableObject {
     @Published private(set) var streamingConversationID: UUID?
     @Published var errorMessage: String?
     @Published var draftAttachments: [Attachment] = []
+    /// 当前生效的凭据来源，界面用于提示「站点登录态 / 内置 key」。
+    @Published private(set) var credentialSource = "内置 key"
 
-    private let client: APIClient
+    private let config: AppConfig
+    private unowned let credential: CredentialProviding
     private let directory: URL
     private let attachmentsDirectory: URL
     private var streamTask: Task<Void, Never>?
 
     private static let defaultTitle = "新对话"
 
-    init(client: APIClient = APIClient(config: .current)) {
-        self.client = client
+    init(credential: CredentialProviding, config: AppConfig = .current) {
+        self.credential = credential
+        self.config = config
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Wylon", isDirectory: true)
         directory = base
@@ -98,8 +102,12 @@ final class ChatStore: ObservableObject {
 
         streamTask = Task { [weak self] in
             guard let self else { return }
+            // 优先复用站点登录态里的凭证，取不到才退回包内置 key
+            let resolved = await self.credential.resolveAPIKey()
+            self.credentialSource = resolved?.source ?? "内置 key"
+            let client = APIClient(config: self.config, apiKey: resolved?.key ?? self.config.apiKey)
             do {
-                for try await event in self.client.stream(messages: payload) {
+                for try await event in client.stream(messages: payload) {
                     switch event {
                     case .delta(let piece):
                         self.appendDelta(piece, to: id)
