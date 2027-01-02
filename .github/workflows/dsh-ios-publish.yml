@@ -26,10 +26,10 @@ jobs:
 
       - name: Publish it as a release asset
         run: |
-          tag=dsh-go-2.5.0-ios
+          tag=dsh-go-2.5.1-ios
           gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
             gh release create "$tag" --repo "${{ github.repository }}" \
-              --title "DSH Go 2.5.0 (iOS, unsigned)" \
+              --title "DSH Go 2.5.1 (iOS, unsigned)" \
               --notes "Unsigned iOS build (arm64, iOS 15+): one phone interface on iPhone and iPad. Sign before installing."
           gh release upload "$tag" out/DSH-Go-unsigned.ipa --repo "${{ github.repository }}" --clobber
           gh release view "$tag" --repo "${{ github.repository }}" --json assets \
