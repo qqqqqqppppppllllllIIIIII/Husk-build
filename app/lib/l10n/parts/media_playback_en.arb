@@ -1,0 +1,8 @@
+{
+  "mediaVideoLoading": "Loading video…",
+  "mediaVideoCannotPlay": "Can't play this video. Try again, or open it in another app.",
+  "mediaVideoUnsupported": "Videos can't play here yet. Save it, or open it in another app.",
+  "mediaVideoPlay": "Play",
+  "mediaVideoPause": "Pause",
+  "mediaVideoSaveFailed": "Couldn’t save the video. Try again."
+}

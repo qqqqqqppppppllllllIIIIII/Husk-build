@@ -1,0 +1,11 @@
+{
+  "phoneStartupFailureStopping": "Error al iniciar; deteniendo",
+  "phoneStartupFailureStoppingDetail": "Error al iniciar; deteniendo. {reason}",
+  "phoneStartupTokenTimeout": "El motor no arrancó en {seconds} s. Revisa el registro",
+  "@phoneStartupTokenTimeout": {
+    "placeholders": {
+      "seconds": {"type": "String"}
+    }
+  },
+  "phoneStartupPortNotReady": "El motor arrancó, pero no responde. Revisa el registro"
+}

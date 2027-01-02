@@ -1,0 +1,157 @@
+{
+  "marketDisclaimerTitle": "Plugins come from third parties",
+  "marketDisclaimerBody": "Plugins are made by third-party developers and can run code on this device once installed. Install only ones you trust. If something goes wrong, contact the author.",
+  "marketDisclaimerLeave": "Not now",
+  "marketDisclaimerAccept": "Continue",
+  "marketBookmarks": "Saved plugins",
+  "marketBookmarkDefault": "Default folder",
+  "marketBookmarkNew": "New folder",
+  "marketBookmarkRemove": "Remove from saved",
+  "marketSectionOfficial": "Official",
+  "marketSectionAdapted": "Made for DSH Go",
+  "marketSectionAll": "All",
+  "marketSectionLoading": "Loading…",
+  "marketSectionFailed": "The official catalogue didn't load",
+  "marketSectionEmpty": "None yet",
+  "marketTierOfficial": "Official",
+  "marketTierAdapted": "Made for DSH Go",
+  "marketRiskMedium": "Medium risk",
+  "marketRiskHigh": "High risk",
+  "marketFlagInstallScripts": "Runs install scripts",
+  "marketFlagInstallScriptsBody": "Runs the package’s own scripts while installing",
+  "marketFlagNativeCode": "Native code",
+  "marketFlagNativeCodeBody": "Contains compiled programs whose source can’t be read",
+  "marketFlagShell": "Possible system command execution",
+  "marketFlagShellBody": "Its code appears to run system commands",
+  "marketFlagNetwork": "Network access",
+  "marketFlagNetworkBody": "Its code makes network requests",
+  "marketFlagFilesystem": "Contains file-writing code",
+  "marketFlagFilesystemBody": "Writes files, possibly outside the workspace",
+  "marketFlagObfuscated": "Hard to review",
+  "marketFlagObfuscatedBody": "Has large minified or obfuscated files; hard to tell what they do",
+  "marketFlagNotAdapted": "No native UI detected",
+  "marketFlagNotAdaptedBody": "No native UI found; it may only provide tools",
+  "marketFlagOtherBody": "Another trait the automatic checks reported",
+  "marketChecksTitle": "Automatic checks",
+  "marketChecksClean": "No risky traits found",
+  "marketChecksNote": "Found automatically; may include false positives",
+  "marketCheckedOn": "Checked {date}",
+  "@marketCheckedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "marketScreenshot": "Screenshot {index}",
+  "@marketScreenshot": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "marketRiskConfirmTitle": "Install “{name}” anyway?",
+  "@marketRiskConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "marketRiskConfirmAction": "Install anyway",
+  "marketPinnedVersion": "Pinned version",
+  "marketRequiresApp": "Requires DSH Go",
+  "marketNeedsApp": "Needs DSH Go {version} or later",
+  "@marketNeedsApp": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "marketUpdateAvailable": "Update available",
+  "marketBlockedTitle": "This version was withdrawn",
+  "marketBlockedMessage": "The installed {version} was withdrawn from the market. Consider uninstalling it.",
+  "@marketBlockedMessage": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "marketBlockedRow": "Withdrawn version: uninstall recommended",
+  "marketBlockedBadge": "Withdrawn",
+  "marketVerifying": "Checking the version…",
+  "marketMismatchTitle": "Version check failed",
+  "marketMismatchMessage": "{version} on npm isn’t the package the market checked. Installation stopped.",
+  "@marketMismatchMessage": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSubmit": "Submit a plugin",
+  "marketSubmitHint": "On GitHub; listed once the automatic checks pass",
+  "marketLinkNotFound": "{name} isn't in the plugin market",
+  "@marketLinkNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "marketVerificationUnavailableTitle": "Could not verify the version",
+  "marketVerificationUnavailableBody": "Couldn’t verify the version on npm, so nothing was installed. Check your connection and retry.",
+  "marketCombinedCount": "{count, plural, =1{1 plugin} other{{count} plugins}}",
+  "@marketCombinedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketViewOfficial": "DSH Go Market",
+  "marketViewCommunity": "Community",
+  "marketAllCategories": "All categories",
+  "marketResetFilters": "Reset filters",
+  "marketNoFilteredPlugins": "No matching plugins",
+  "marketSourcePro": "DSH Market Pro",
+  "marketSourceDshfind": "dshfind",
+  "marketSwitchSource": "Switch source",
+  "marketSourceNotePro": "Third-party directory by Bruce Van (MIT), not security-reviewed",
+  "marketSourceNoteDshfind": "Third-party directory from dshfind, not security-reviewed",
+  "marketOfficialEmpty": "No plugins in the official market yet",
+  "marketTagsTitle": "Tags",
+  "marketFeaturesTitle": "DSH Go features",
+  "marketFeatureNativeSlots": "Native slots",
+  "marketFeatureNativeCards": "Native cards",
+  "marketFeatureMedia": "Media generation",
+  "marketFeatureSettingsPage": "Native settings",
+  "marketGitBadge": "Git",
+  "marketGitInstallNote": "Installs from a Git repository; needs access to GitHub",
+  "marketSortLabel": "Sort",
+  "marketSortDefault": "Default",
+  "marketSortTrending": "Trending",
+  "marketSortDownloads": "Most installed",
+  "marketSortLikes": "Most liked",
+  "marketSortNewest": "Newest",
+  "marketStatsDownloads": "Installs",
+  "marketStatsLikes": "Likes",
+  "marketLikeAction": "Like",
+  "marketLikedAction": "Liked",
+  "marketLikeRateLimited": "Too many requests. Try again shortly.",
+  "marketLikeFailed": "Couldn't save. Try again later.",
+  "marketReactionsTitle": "Community impressions",
+  "marketReactionsHint": "Pick up to 2",
+  "marketReactionsLimitNotice": "You can choose up to 2 tags",
+  "marketReactionStable": "Reliable",
+  "marketReactionAdapted": "Well adapted",
+  "marketReactionUseful": "Useful",
+  "marketReactionCute": "Great look",
+  "marketReactionPolished": "Polished",
+  "marketReactionFun": "Fun",
+  "marketSearchCommunity": "Search Community",
+  "marketSearchOfficial": "Search DSH Go Market"
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_scope_busy">バックグラウンドリソースが使用中または後処理中です。前のタスクの完了をお待ちください。</string>
+    <string name="phone_scope_mode_mismatch">バックグラウンドサービスは互換モードで動作中です。クリーンアップしてチャネルをオフにした後、明示的に再接続してください。</string>
+</resources>

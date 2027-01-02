@@ -1,0 +1,23 @@
+{
+  "@@locale": "zh",
+  "phoneTaskResultReady": "任务完成 · 查看结果",
+  "phoneTaskEndedResult": "任务已结束 · 查看结果",
+  "phoneBackgroundGuideTitle": "后台确认与返回",
+  "phoneBackgroundGuideBody": "需要你确认时，DSH Go 会弹出卡片或通知。请允许手机操控的通知和弹出提醒。",
+  "phoneBackgroundOemHint": "再开启「后台弹出界面」，任务结束后才能自动回到 DSH Go。",
+  "phoneBackgroundGotIt": "知道了",
+  "phoneBackgroundOpenSettings": "打开系统设置",
+  "phoneBackgroundNotificationBlocked": "应用通知已开，请开启「手机操控确认」的弹出提醒",
+  "phonePrivilegedUpgrade": "当前版本暂不支持该特权通道，请更新 DSH Go。",
+  "phonePrivilegedSui": "Sui",
+  "phonePrivilegedRoot": "Root",
+  "phonePrivilegedSuiDescription": "通过 Sui 模块连接，授权后可用。",
+  "phonePrivilegedRootDescription": "支持 Magisk、KernelSU 和 APatch，选用时会请求授权。",
+  "phonePrivilegedRootPrepare": "申请 root 授权",
+  "phonePrivilegedRootUnchecked": "尚未检查",
+  "phonePrivilegedGrantRoot": "通过 root 授予",
+  "phonePrivilegedGrantSui": "通过 Sui 授予",
+  "phonePrivilegedGrantSuiPermission": "先授权 Sui，再授予权限",
+  "phonePrivilegedRootRiskTitle": "给 DSH Go root 权限？",
+  "phonePrivilegedRootRiskBody": "DSH Go 会以 root 身份运行后台服务，能改动整个系统。root 管理器会再请你授权一次。"
+}

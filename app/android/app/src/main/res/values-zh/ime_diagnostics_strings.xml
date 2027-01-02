@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_diagnostics_consent_title">读取输入法日志？</string>
+    <string name="ime_diagnostics_consent_body">读取最近 2 分钟的输入法事件，不含你打的字。</string>
+    <string name="ime_diagnostics_consent_cancel">取消</string>
+    <string name="ime_diagnostics_consent_collect">读取一次</string>
+</resources>

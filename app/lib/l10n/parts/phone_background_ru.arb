@@ -1,0 +1,22 @@
+{
+  "phoneTaskResultReady": "Задача выполнена · Посмотреть результат",
+  "phoneTaskEndedResult": "Задача завершена · Посмотреть результат",
+  "phoneBackgroundGuideTitle": "Подтверждения и возврат",
+  "phoneBackgroundGuideBody": "Когда нужно ваше подтверждение, DSH Go покажет карточку или уведомление. Разрешите уведомления и всплывающие окна.",
+  "phoneBackgroundOemHint": "Разрешите и всплывающие окна в фоновом режиме, чтобы после задачи вернуться в DSH Go.",
+  "phoneBackgroundGotIt": "Понятно",
+  "phoneBackgroundOpenSettings": "Открыть системные настройки",
+  "phoneBackgroundNotificationBlocked": "Уведомления приложения включены. Разрешите всплывающие уведомления для канала «Подтверждение управления телефоном».",
+  "phonePrivilegedUpgrade": "Эта версия не поддерживает выбранный привилегированный канал. Обновите DSH Go.",
+  "phonePrivilegedSui": "Sui",
+  "phonePrivilegedRoot": "Root",
+  "phonePrivilegedSuiDescription": "Подключается через модуль Sui после вашего разрешения.",
+  "phonePrivilegedRootDescription": "Работает с Magisk, KernelSU и APatch. Запросит доступ при выборе.",
+  "phonePrivilegedRootPrepare": "Запросить доступ Root",
+  "phonePrivilegedRootUnchecked": "Не проверено",
+  "phonePrivilegedGrantRoot": "Выдать через Root",
+  "phonePrivilegedGrantSui": "Выдать через Sui",
+  "phonePrivilegedGrantSuiPermission": "Сначала разрешите Sui, затем выдайте доступ",
+  "phonePrivilegedRootRiskTitle": "Предоставить DSH Go доступ Root?",
+  "phonePrivilegedRootRiskBody": "DSH Go запустит фоновую службу с правами root, способную менять всю систему. Менеджер root тоже спросит разрешение."
+}

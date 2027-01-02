@@ -1,0 +1,87 @@
+{
+  "androidShellTitle": "Android Shell",
+  "androidShellEntryHint": "Separate system-command channel, off by default",
+  "androidShellEnable": "Allow Android Shell",
+  "androidShellConfirmationNote": "Commands may change system settings and files. Each needs approval by default. “Allow this turn” covers later commands on the same channel with the same UID until the turn ends.",
+  "androidShellMasterOff": "Turn on Phone control on the previous page first.",
+  "androidShellRiskTitle": "Allow Android system commands?",
+  "androidShellRiskBody": "AI can use commands to change apps, system settings and shared files. App rules can’t stop every command. Each command asks first by default.",
+  "androidShellRiskAction": "Allow Android Shell",
+  "androidShellBackend": "Connection method",
+  "androidShellDetails": "Details",
+  "androidShellReady": "Connected",
+  "androidShellShizukuHint": "Install and start Shizuku, then authorize DSH Go.",
+  "androidShellAdb": "Self-ADB",
+  "androidShellAdbHint": "Connects through this phone’s own wireless debugging, never to other devices.",
+  "androidShellInstalled": "Shizuku installed",
+  "androidShellRunning": "Shizuku running",
+  "androidShellGranted": "Shizuku authorized",
+  "androidShellPaired": "ADB paired",
+  "androidShellConnected": "ADB connected",
+  "androidShellAuthorize": "Request Shizuku authorization",
+  "androidShellStatus": "Execution status",
+  "androidShellUid": "Actual UID",
+  "androidShellUidUnknown": "Not reported yet",
+  "androidShellRefresh": "Refresh status",
+  "androidShellStop": "Stop Android Shell",
+  "androidShellStopHint": "Stopping ends the current command and turns off Android Shell. Screen control isn’t affected.",
+  "androidShellPairingGuide": "Find the code in Developer options → Wireless debugging → Pair device with pairing code.",
+  "androidShellStartPairing": "Open pairing guidance",
+  "androidShellPair": "Enter pairing code",
+  "androidShellPairSubmit": "Pair",
+  "androidShellPairCode": "Six-digit pairing code",
+  "androidShellPairPort": "Pairing port (optional)",
+  "androidShellPairPortHint": "Port in the pairing dialog. Leave blank to find it",
+  "androidShellConnect": "Connect ADB",
+  "androidShellConnectChannel": "Connect selected channel",
+  "androidShellConnectPort": "Connection port (optional)",
+  "androidShellConnectPortHint": "Port on the Wireless debugging page. Leave blank to find it",
+  "androidShellErrorCode": "Error code: {code}",
+  "@androidShellErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "androidShellLimits": "Up to {seconds} seconds and {bytes} output bytes per command",
+  "@androidShellLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "androidShellErrorDisabled": "Android Shell is off.",
+  "androidShellErrorNotConnected": "The selected channel is not connected.",
+  "androidShellErrorShizukuMissing": "Install Shizuku first.",
+  "androidShellErrorShizukuStopped": "Start Shizuku, then refresh the status.",
+  "androidShellErrorPermissionRequired": "Explicit authorization in Shizuku is required.",
+  "androidShellErrorAdbNotPaired": "Pair this phone with wireless debugging, then connect ADB.",
+  "androidShellErrorServiceConnectFailed": "Couldn’t connect to this channel. Make sure its service is running, then try again.",
+  "androidShellErrorConnectFailed": "Couldn’t connect. Check the wireless debugging port and try again.",
+  "androidShellErrorIdentityChanged": "The connection’s access level changed. Stop it, then authorize or connect again.",
+  "androidShellErrorHelperStartFailed": "Android Shell didn’t start, so the command didn’t run.",
+  "androidShellErrorBusy": "Another action is running. Try again shortly",
+  "androidShellErrorInvalidArguments": "Invalid input: enter a 6-digit pairing code and a port from 1–65535.",
+  "androidShellErrorCancelled": "The operation was cancelled.",
+  "androidShellErrorTimeout": "Timed out. The command may have run, so check the result before retrying.",
+  "androidShellErrorConfirmationDenied": "The command was not approved.",
+  "androidShellErrorShizukuCleanup": "The old Shizuku connection is still open. Make sure Shizuku is running, then reconnect.",
+  "androidShellErrorCleanupFailed": "It didn’t stop completely. Stop it again before running anything new.",
+  "androidShellErrorLocked": "The phone is locked. Unlock it and retry.",
+  "androidShellErrorConfirmationUnavailable": "Couldn’t show the confirmation. Return to the app and check notification permission.",
+  "androidShellErrorTransportLost": "The connection dropped. The command may have run, so check the result before reconnecting.",
+  "androidShellErrorProtocolMismatch": "Version mismatch. Update the app.",
+  "androidShellErrorNativeUnavailable": "This version doesn’t include Android Shell.",
+  "androidShellErrorInvalidResponse": "Couldn’t read the status. Refresh or update the app.",
+  "androidShellErrorStopped": "This round has ended or is paused. Turn it on again and retry.",
+  "androidShellErrorStopFailed": "Couldn’t confirm it stopped. Try again.",
+  "androidShellErrorUnknown": "Not sure whether it worked. Check the result before retrying.",
+  "androidShellErrorConfirmationTimeout": "No confirmation in time, so the command didn’t run.",
+  "androidShellErrorShizukuBindTimeout": "Shizuku didn’t respond. Restart it and try again. If it keeps happening, your system may not be compatible.",
+  "androidShellErrorShizukuRequestFailed": "Couldn’t ask Shizuku for permission. Make sure it’s running, then try again."
+}

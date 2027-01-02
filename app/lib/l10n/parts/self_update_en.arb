@@ -1,0 +1,44 @@
+{
+  "selfUpdateTransport": "Install method",
+  "selfUpdateSystem": "Default",
+  "selfUpdateShizuku": "Shizuku",
+  "selfUpdateAdb": "Local ADB",
+  "selfUpdateNativeConfirm": "You’ll be asked to confirm before it installs.",
+  "selfUpdateAuthorize": "Authorize Shizuku",
+  "selfUpdateRefresh": "Refresh status",
+  "selfUpdateReady": "Authorized",
+  "selfUpdatePermissionRequired": "Not ready. Start and authorize it",
+  "selfUpdateUnsupportedIdentity": "Needs shell identity (UID 2000)",
+  "selfUpdateAdbHint": "Connects only when you install. Codes and ports aren’t saved.",
+  "selfUpdatePairing": "Wireless debugging pairing",
+  "selfUpdateAdbPaired": "Paired",
+  "selfUpdateAdbNotPaired": "Not paired",
+  "selfUpdatePendingTitle": "Installing",
+  "selfUpdatePendingMessage": "Respond to any system prompt, then check the result.",
+  "selfUpdateUnknownTitle": "Install result unknown",
+  "selfUpdateUnknownMessage": "The connection to the system was lost. Check the result.",
+  "selfUpdateReadResult": "Check result",
+  "selfUpdateVerifiedTitle": "Updated",
+  "selfUpdateVerifiedVersion": "Now on {version} ({code})",
+  "selfUpdateFailedTitle": "Couldn’t install",
+  "selfUpdateFailedMessage": "Try again or choose another install method.",
+  "selfUpdateErrorCode": "Error code: {code}",
+  "@selfUpdateVerifiedVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "@selfUpdateErrorCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "selfUpdateEndWaiting": "Stop waiting"
+}

@@ -1,0 +1,22 @@
+{
+  "phoneTaskResultReady": "작업 완료 · 결과 보기",
+  "phoneTaskEndedResult": "작업 종료 · 결과 보기",
+  "phoneBackgroundGuideTitle": "백그라운드 확인 및 복귀",
+  "phoneBackgroundGuideBody": "확인이 필요하면 DSH Go가 카드나 알림을 띄워요. 휴대폰 제어 알림과 팝업을 허용하세요.",
+  "phoneBackgroundOemHint": "'백그라운드 팝업 표시'도 허용하면 작업 후 DSH Go로 자동으로 돌아올 수 있어요.",
+  "phoneBackgroundGotIt": "알겠어요",
+  "phoneBackgroundOpenSettings": "시스템 설정 열기",
+  "phoneBackgroundNotificationBlocked": "앱 알림이 켜져 있어요. ‘휴대폰 제어 승인’의 팝업 알림을 허용하세요.",
+  "phonePrivilegedUpgrade": "현재 버전에서는 해당 권한 채널을 지원하지 않아요. DSH Go를 업데이트해 주세요.",
+  "phonePrivilegedSui": "Sui",
+  "phonePrivilegedRoot": "Root",
+  "phonePrivilegedSuiDescription": "Sui 모듈로 연결해요. 허용하면 쓸 수 있어요.",
+  "phonePrivilegedRootDescription": "Magisk, KernelSU, APatch를 지원해요. 선택하면 권한을 요청해요.",
+  "phonePrivilegedRootPrepare": "root 권한 요청",
+  "phonePrivilegedRootUnchecked": "확인 안 됨",
+  "phonePrivilegedGrantRoot": "root로 권한 부여",
+  "phonePrivilegedGrantSui": "Sui로 권한 부여",
+  "phonePrivilegedGrantSuiPermission": "먼저 Sui 권한을 허용한 뒤 부여",
+  "phonePrivilegedRootRiskTitle": "DSH Go에 root 권한을 부여할까요?",
+  "phonePrivilegedRootRiskBody": "DSH Go가 백그라운드 서비스를 root로 실행해 시스템 전체를 바꿀 수 있어요. root 관리자에서도 허용해야 해요."
+}

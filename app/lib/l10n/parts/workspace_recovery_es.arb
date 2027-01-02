@@ -1,0 +1,18 @@
+{
+  "workspaceRecoveryTitle": "Recuperación del índice del espacio",
+  "workspaceRecoveryEnable": "Usar índice de recuperación",
+  "workspaceRecoveryDisable": "Volver al índice original",
+  "workspaceRecoveryHint": "Usa un índice de reserva si la lista de chats no abre",
+  "workspaceRecoveryActive": "Usando el índice de recuperación; el original se conserva",
+  "workspaceRecoveryWorking": "Procesando…",
+  "workspaceRecoveryEnableBody": "El motor se reinicia y rehace la lista con las carpetas existentes. Los chats y el índice original se conservan. Los nombres, el orden y los archivados no se trasladan, y los espacios vacíos pueden no aparecer.",
+  "workspaceRecoveryDisableBody": "El motor se reinicia y el fallo original puede volver. El índice de recuperación y los chats nuevos se conservan, pero quizá no aparezcan en la lista original.",
+  "workspaceRecoveryEnableStart": "Activar y reiniciar",
+  "workspaceRecoveryDisableStart": "Usar original y reiniciar",
+  "workspaceRecoveryUnavailable": "Esta versión no admite la recuperación del índice. Actualiza la app.",
+  "workspaceRecoveryRestartIncomplete": "Cambio hecho, pero el motor anterior aún no se detuvo. Inícialo cuando se detenga.",
+  "workspaceRecoverySaveFailed": "No se pudo cambiar y el motor no se reinició. Revisa el registro e inténtalo de nuevo.",
+  "workspaceRecoveryFailed": "No se completó. Revisa el registro del motor e inténtalo de nuevo.",
+  "workspaceRecoveryEnableAsk": "¿Usar el índice de recuperación?",
+  "workspaceRecoveryDisableAsk": "¿Volver al índice original?"
+}

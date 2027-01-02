@@ -1,0 +1,22 @@
+{
+  "mediaConfigKeySaved": "저장됨 · 미검증",
+  "mediaConfigKeyUnknown": "상태 알 수 없음",
+  "mediaConfigKeyNote": "키 상태는 호스트가 알려줘요. 실제로 생성해 확인하세요",
+  "mediaConfigConsumers": "{services}에서 함께 쓰며 호스트의 다른 연동에서도 쓸 수 있어요. 변경하거나 삭제하면 모두 영향을 받아요.",
+  "mediaConfigCheck": "저장된 구성 확인",
+  "mediaConfigCheckNote": "로컬 설정만 확인해요. 네트워크 연결이나 요금이 없어요. 키와 모델은 실제로 생성해 확인하세요.",
+  "mediaConfigCheckReady": "로컬 구성에 문제가 없어요",
+  "mediaConfigCheckMissingKey": "호스트에서 저장된 키가 아직 보고되지 않았어요.",
+  "mediaConfigCheckModels": "모델을 선택하지 않았거나 사용할 수 없어요.",
+  "mediaConfigCheckDisabled": "이 서비스가 꺼져 있어요.",
+  "mediaConfigUrlInvalid": "https://로 시작하는 API 루트를 입력하세요 (매개변수와 키 제외)",
+  "mediaConfigUrlEndpoint": "전체 요청 주소예요. API 루트만 입력하세요",
+  "mediaConfigUrlRoot": "도메인만 입력하세요 (예: https://host)",
+  "mediaConfigUrlHint": "API 루트를 입력하세요. OpenAI 호환 서비스는 /v1 같은 접두사를 남겨 두세요",
+  "mediaConfigPreview": "생성 요청 미리보기",
+  "mediaConfigPreviewNote": "생성 요청이 여기로 전송돼요",
+  "mediaConfigPreviewUnavailable": "이 호스트 카탈로그에서 요청 경로를 제공하지 않아요.",
+  "mediaConfigTargetTitle": "다른 대상에 이 키를 사용할까요?",
+  "mediaConfigTargetBody": "앞으로 키와 요청이 {before} 대신 {after}(으)로 전송돼요. 신뢰하는 주소일 때만 계속하세요.",
+  "mediaConfigTargetConfirm": "대상 신뢰 후 계속"
+}

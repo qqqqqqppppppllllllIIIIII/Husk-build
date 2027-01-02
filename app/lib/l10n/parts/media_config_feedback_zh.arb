@@ -1,0 +1,39 @@
+{
+  "mediaConfigKeySaved": "已保存 · 未验证",
+  "mediaConfigKeyUnknown": "状态未知",
+  "mediaConfigKeyNote": "密钥状态由主机提供，是否可用以实际生成为准",
+  "mediaConfigConsumers": "{services} 共用这个密钥，主机上的其他集成也可能在用。修改或删除会一起影响。",
+  "mediaConfigCheck": "检查已保存配置",
+  "mediaConfigCheckNote": "只检查本地配置，不联网、不扣费。密钥和模型能不能用，要实际生成才知道。",
+  "mediaConfigCheckReady": "未发现本地配置问题",
+  "mediaConfigCheckMissingKey": "主机尚未报告已保存的密钥。",
+  "mediaConfigCheckModels": "没选模型，或所选模型不可用。",
+  "mediaConfigCheckDisabled": "此服务已关闭。",
+  "mediaConfigUrlInvalid": "请填 https:// 开头的 API 根地址，不带参数和密钥",
+  "mediaConfigUrlEndpoint": "这是完整的请求地址，只填根地址就行",
+  "mediaConfigUrlRoot": "只填域名就行，如 https://主机名",
+  "mediaConfigUrlHint": "填 API 根地址。OpenAI 兼容服务保留前缀，如 /v1",
+  "mediaConfigPreview": "创建请求预览",
+  "mediaConfigPreviewNote": "生成请求会发到这里",
+  "mediaConfigPreviewUnavailable": "此主机目录未提供请求路径。",
+  "mediaConfigTargetTitle": "将密钥用于不同目标？",
+  "mediaConfigTargetBody": "密钥和请求以后会发到 {after}，不再发到 {before}。只在信任新地址时继续。",
+  "mediaConfigTargetConfirm": "信任目标并继续",
+  "@mediaConfigConsumers": {
+    "placeholders": {
+      "services": {
+        "type": "String"
+      }
+    }
+  },
+  "@mediaConfigTargetBody": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  }
+}

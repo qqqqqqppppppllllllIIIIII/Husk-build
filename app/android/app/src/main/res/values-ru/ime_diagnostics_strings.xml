@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_diagnostics_consent_title">Прочитать журнал клавиатуры?</string>
+    <string name="ime_diagnostics_consent_body">Будут прочитаны события клавиатуры за последние 2 минуты, без введённого текста.</string>
+    <string name="ime_diagnostics_consent_cancel">Отмена</string>
+    <string name="ime_diagnostics_consent_collect">Прочитать</string>
+</resources>

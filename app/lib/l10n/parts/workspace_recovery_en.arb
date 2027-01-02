@@ -1,0 +1,18 @@
+{
+  "workspaceRecoveryTitle": "Workspace index recovery",
+  "workspaceRecoveryEnable": "Use a recovery workspace index",
+  "workspaceRecoveryDisable": "Use the original index again",
+  "workspaceRecoveryHint": "Use a spare index when the chat list won’t open",
+  "workspaceRecoveryActive": "Using the recovery index. The original is kept",
+  "workspaceRecoveryWorking": "Working…",
+  "workspaceRecoveryEnableBody": "The engine restarts and rebuilds the list from existing folders. Chats and the original index stay. Workspace names, order and archives don’t carry over, and empty workspaces may not show.",
+  "workspaceRecoveryDisableBody": "The engine restarts and the original fault may return. The recovery index and new chats stay, but those chats may not appear in the original list.",
+  "workspaceRecoveryEnableStart": "Enable and restart",
+  "workspaceRecoveryDisableStart": "Use original and restart",
+  "workspaceRecoveryUnavailable": "This version doesn’t support index recovery. Update the app.",
+  "workspaceRecoveryRestartIncomplete": "Switched, but the old engine is still stopping. Start it once it has stopped.",
+  "workspaceRecoverySaveFailed": "Couldn’t switch; the engine wasn’t restarted. Check the log and try again.",
+  "workspaceRecoveryFailed": "That didn’t finish. Check the engine log and try again.",
+  "workspaceRecoveryEnableAsk": "Switch to the recovery index?",
+  "workspaceRecoveryDisableAsk": "Switch back to the original index?"
+}

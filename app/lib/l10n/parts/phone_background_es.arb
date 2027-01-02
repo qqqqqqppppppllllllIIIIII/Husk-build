@@ -1,0 +1,22 @@
+{
+  "phoneTaskResultReady": "Tarea completada · Ver resultado",
+  "phoneTaskEndedResult": "Tarea finalizada · Ver resultado",
+  "phoneBackgroundGuideTitle": "Confirmaciones y regreso en segundo plano",
+  "phoneBackgroundGuideBody": "DSH Go muestra una tarjeta o un aviso cuando te necesita. Permite las notificaciones y ventanas emergentes.",
+  "phoneBackgroundOemHint": "Permite también las ventanas emergentes en segundo plano para volver a DSH Go al terminar.",
+  "phoneBackgroundGotIt": "Entendido",
+  "phoneBackgroundOpenSettings": "Abrir configuración del sistema",
+  "phoneBackgroundNotificationBlocked": "Las notificaciones de la app están activadas. Permite los avisos emergentes de «Aprobación de control del teléfono».",
+  "phonePrivilegedUpgrade": "Esta versión no admite ese canal privilegiado. Actualiza DSH Go.",
+  "phonePrivilegedSui": "Sui",
+  "phonePrivilegedRoot": "Root",
+  "phonePrivilegedSuiDescription": "Se conecta mediante el módulo Sui cuando lo autorizas.",
+  "phonePrivilegedRootDescription": "Compatible con Magisk, KernelSU y APatch. Pide acceso al elegirlo.",
+  "phonePrivilegedRootPrepare": "Solicitar autorización root",
+  "phonePrivilegedRootUnchecked": "Sin comprobar",
+  "phonePrivilegedGrantRoot": "Conceder con root",
+  "phonePrivilegedGrantSui": "Conceder con Sui",
+  "phonePrivilegedGrantSuiPermission": "Autorizar Sui y conceder",
+  "phonePrivilegedRootRiskTitle": "¿Conceder acceso root a DSH Go?",
+  "phonePrivilegedRootRiskBody": "DSH Go ejecutará un servicio como root, capaz de cambiar todo el sistema. Tu gestor de root también pedirá permiso."
+}

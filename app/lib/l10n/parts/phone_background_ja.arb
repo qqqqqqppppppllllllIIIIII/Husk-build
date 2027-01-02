@@ -1,0 +1,22 @@
+{
+  "phoneTaskResultReady": "タスク完了 · 結果を見る",
+  "phoneTaskEndedResult": "タスク終了 · 結果を見る",
+  "phoneBackgroundGuideTitle": "バックグラウンドでの確認と復帰",
+  "phoneBackgroundGuideBody": "確認が必要なとき、DSH Go がカードや通知を表示します。スマホ操作の通知とポップアップを許可してください。",
+  "phoneBackgroundOemHint": "「バックグラウンドでのポップアップ表示」も許可すると、終了後に自動で DSH Go に戻れます。",
+  "phoneBackgroundGotIt": "了解",
+  "phoneBackgroundOpenSettings": "システム設定を開く",
+  "phoneBackgroundNotificationBlocked": "アプリの通知はオンです。「スマホ操作の承認」のポップアップを許可してください。",
+  "phonePrivilegedUpgrade": "このバージョンではこの特権チャンネルに対応していません。DSH Go を更新してください。",
+  "phonePrivilegedSui": "Sui",
+  "phonePrivilegedRoot": "Root",
+  "phonePrivilegedSuiDescription": "Sui モジュール経由で接続します。許可すると使えます。",
+  "phonePrivilegedRootDescription": "Magisk、KernelSU、APatch に対応。選択すると許可を求めます。",
+  "phonePrivilegedRootPrepare": "root 権限を申請",
+  "phonePrivilegedRootUnchecked": "未確認",
+  "phonePrivilegedGrantRoot": "root で付与",
+  "phonePrivilegedGrantSui": "Sui で付与",
+  "phonePrivilegedGrantSuiPermission": "先に Sui を許可してから権限を付与",
+  "phonePrivilegedRootRiskTitle": "DSH Go に root 権限を付与しますか？",
+  "phonePrivilegedRootRiskBody": "DSH Go がバックグラウンドサービスを root で実行し、システム全体を変更できるようになります。root マネージャーでも許可が必要です。"
+}

@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "phoneKeepTitle": "{mode, select, shizuku{Keep Shizuku channel} sui{Keep Sui channel} root{Keep root channel} adb{Keep Direct ADB channel} other{Keep this channel}}",
+  "phoneKeepRootDescription": "Asks your root manager again after a drop or restart",
+  "phoneKeepSharedDescription": "Reconnects with existing access after a drop or restart",
+  "phoneKeepAdbDescription": "Reconnects over Wi‑Fi after a drop or restart, and turns on wireless debugging if allowed",
+  "phoneKeepRestoring": "Reconnecting",
+  "phoneKeepWaiting": "Waiting for the channel",
+  "phoneKeepWaitingService": "Waiting for the service to run",
+  "phoneKeepWaitingPermission": "Not authorized. Reconnects once you grant it.",
+  "phoneKeepWaitingNetwork": "Waiting for Wi‑Fi",
+  "phoneKeepNotPaired": "Not paired. Pair wireless debugging first.",
+  "phoneKeepFailed": "Couldn’t connect. Will retry when the app next opens"
+}

@@ -1,0 +1,9 @@
+{
+  "stateWorkspaceFilesHint": "現在のワークスペースにアップロードされたファイル：",
+  "stateRemoteUploadNameInvalid": "ホストがこのファイル名に対応していません。短くするか、記号を外してください",
+  "stateRemoteUploadWorkspaceUnavailable": "このチャットには書き込み可能な作業フォルダがありません",
+  "stateRemoteUploadWorkspaceChanged": "作業フォルダが変更されました。確認してからもう一度アップロードしてください",
+  "stateRemoteUploadLimit": "ホストによりアップロードが拒否されました。ファイルサイズを確認するか、しばらくしてからお試しください",
+  "stateRemoteUploadUnsupported": "ホストがアップロードに未対応です。ホストの Remote プラグインを更新してください",
+  "stateRemoteUploadTooLarge": "ファイルがリモートアップロードプロトコルのサイズ上限を超えています"
+}

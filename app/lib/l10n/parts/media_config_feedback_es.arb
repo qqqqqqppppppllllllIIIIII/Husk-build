@@ -1,0 +1,22 @@
+{
+  "mediaConfigKeySaved": "Guardada · sin verificar",
+  "mediaConfigKeyUnknown": "Estado no disponible",
+  "mediaConfigKeyNote": "El estado de la clave lo da el host. Genera algo para comprobarla.",
+  "mediaConfigConsumers": "Lo comparten {services} y quizá otras integraciones del host. Cambiarla o eliminarla los afecta a todos.",
+  "mediaConfigCheck": "Comprobar configuración guardada",
+  "mediaConfigCheckNote": "Solo revisa la configuración local: sin red ni cargos. Genera algo para probar la clave y el modelo.",
+  "mediaConfigCheckReady": "No se encontraron problemas en la configuración local",
+  "mediaConfigCheckMissingKey": "El host aún no ha informado de una clave guardada.",
+  "mediaConfigCheckModels": "No hay modelo elegido o no está disponible.",
+  "mediaConfigCheckDisabled": "Este servicio está desactivado.",
+  "mediaConfigUrlInvalid": "Introduce la raíz de la API con https://, sin parámetros ni claves",
+  "mediaConfigUrlEndpoint": "Es la ruta completa. Introduce solo la raíz de la API.",
+  "mediaConfigUrlRoot": "Introduce solo el dominio, p. ej. https://host",
+  "mediaConfigUrlHint": "Introduce la raíz de la API. En servicios compatibles con OpenAI conserva el prefijo, como /v1.",
+  "mediaConfigPreview": "Vista previa de solicitud de creación",
+  "mediaConfigPreviewNote": "Las solicitudes de generación se envían aquí",
+  "mediaConfigPreviewUnavailable": "Ruta de solicitud no disponible en el catálogo de este host.",
+  "mediaConfigTargetTitle": "¿Usar la clave en otro destino?",
+  "mediaConfigTargetBody": "Tu clave y las solicitudes se enviarán a {after} en lugar de {before}. Continúa solo si confías en esa dirección.",
+  "mediaConfigTargetConfirm": "Confiar en el destino y continuar"
+}

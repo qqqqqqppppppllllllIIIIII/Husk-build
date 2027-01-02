@@ -1,0 +1,27 @@
+{
+  "starPromptTitle": "{hours, plural, =0{I’ve kept you company in DSH Go for half an hour now~} =1{I’ve kept you company in DSH Go for an hour now~} other{I’ve kept you company in DSH Go for {hours} hours now~}}",
+  "@starPromptTitle": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "starPromptBody": "DSH Go is free and open source. If it helps you, please give it a Star!",
+  "starPromptPlea": "Pretty please~ It really matters!!",
+  "starPromptBody2": "A Star takes seconds and helps more people find DSH Go!",
+  "starPromptPlea2": "Just one star from you~",
+  "starPromptBody3": "Free, no ads. Stars are how more people find it.",
+  "starPromptPlea3": "Waiting here with hopeful eyes~",
+  "starPromptBody4": "If you open DSH Go every day, a Star is the best thank-you its author could get.",
+  "starPromptPlea4": "Pretty please, just one tap~",
+  "starPromptBody5": "This is the last time I’ll ask. Star or not, I’ll be here.",
+  "starPromptPlea5": "Last time, pretty please!",
+  "starPromptStar": "Star it on GitHub",
+  "starPromptDone": "Already starred",
+  "starPromptLater": "Maybe later",
+  "starSettingsTitle": "Star DSH Go on GitHub",
+  "starMonthTitle": "DSH Go is one month old⁠~",
+  "starMonthBody": "One month, 20+ releases, still free and open source. More Stars, more people find it.",
+  "starMonthPlea": "Over 35,000 people have starred it. Yours is the one missing⁠~"
+}

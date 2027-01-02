@@ -1,0 +1,61 @@
+{
+  "shellDeletePermanently": "永久删除",
+  "shellDeleteNoUndo": "无法撤销",
+  "shellDeleteChecking": "正在检查此主机是否支持永久删除…",
+  "shellDeleteUnsupported": "这台主机不支持永久删除，可以归档",
+  "shellDeleteUnavailable": "暂时无法删除，请重连或更新主机",
+  "shellDeleteChatConfirmation": "永久删除「{title}」？",
+  "@shellDeleteChatConfirmation": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shellDeleteChatsConfirmation": "永久删除 {count} 个对话？",
+  "@shellDeleteChatsConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellDeleteWarning": "所选对话和子代理对话会被删除，无法撤销。文件、分叉对话和共享附件会保留，云端分享需单独删除。",
+  "shellDeleteOwnerChanged": "主机或连接变了，请取消后重新操作",
+  "shellDeletingChats": "正在删除对话…",
+  "shellChatsDeleted": "已永久删除 {count} 个对话",
+  "@shellChatsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellDeletePartial": "已删除 {deleted} 个，失败 {failed} 个",
+  "@shellDeletePartial": {
+    "placeholders": {
+      "deleted": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "shellDeleteRunning": "请先停止运行中的任务和定时任务",
+  "shellDeleteRelated": "请先处理关联的定时任务。子代理对话只能随主对话删除。",
+  "shellDeleteWriterHeld": "其他进程正在使用，请关闭后重试。",
+  "shellDeleteNotFound": "主机上找不到这个对话，请刷新列表。",
+  "shellDeleteConnectionLost": "连接断了，请刷新列表确认是否已删除。",
+  "shellDeleteArchivePending": "正在归档，完成或撤销后再删除。",
+  "shellDeleteInventoryChanged": "对话列表刚变过，刷新一下重选吧。",
+  "shellDeleteProtocolError": "不确定是否已删除，请刷新列表确认。",
+  "shellDeleteNotAttempted": "还没执行删除，核对列表后再试。",
+  "shellDeleteFailed": "主机没有确认删除，请刷新列表查看。",
+  "shellDeleteStorageFull": "主机存储空间不足，请清理后刷新列表确认。",
+  "shellDeleteStorageDenied": "主机存储只读或权限不足，请检查后刷新列表确认。",
+  "shellDeleteOtherVersions": "同时删除同组的其他版本",
+  "shellDeleteSchedule": "请先移除关联的定时任务。",
+  "shellDeleteSubagent": "这是子代理对话，会随主对话删除。",
+  "shellDeleteGoal": "还有进行中的目标，请先结束目标。"
+}

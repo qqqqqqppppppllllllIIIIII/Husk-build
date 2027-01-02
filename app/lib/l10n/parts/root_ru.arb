@@ -1,0 +1,62 @@
+{
+  "rootTerminalTitle": "Root-терминал",
+  "rootTerminalRevokedTitle": "Доступ Root отозван",
+  "rootTerminalRevokedBody": "Все процессы Root завершены. Включите плагин Root, чтобы открыть снова.",
+  "rootTerminalDenied": "Root-менеджер отказал в доступе",
+  "rootSettingsTitle": "Доступ Root",
+  "rootSettingsProviders": "Разблокировано плагином",
+  "rootSettingsAuthorized": "Разрешение Root",
+  "rootSettingsAuthorizedYes": "Выдано",
+  "rootSettingsAuthorizedNo": "Не выдано",
+  "rootSettingsAuthorizedDone": "Доступ Root получен",
+  "rootSettingsActivePty": "Запущенные Root-терминалы",
+  "rootSettingsPolicy": "Подтверждение запросов плагинов",
+  "rootPolicyAskEveryTime": "Спрашивать каждый раз",
+  "rootPolicyAskForWrites": "Спрашивать только про запись и команды",
+  "rootPolicyTimedSession": "Не спрашивать 15 минут",
+  "rootPolicyTimedSessionUntil": "Без подтверждений до {time}; блокировка экрана это прекращает",
+  "@rootPolicyTimedSessionUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rootSettingsBridge": "Разрешить плагинам запросы Root",
+  "rootSettingsBridgeHint": "Если выключено, плагины не смогут запрашивать Root",
+  "rootSettingsOpenTerminal": "Открыть Root-терминал",
+  "rootSettingsRevokeAll": "Завершить все процессы Root",
+  "rootSettingsRevoked": "Все процессы Root завершены",
+  "rootSettingsFailed": "Не получилось ({code})",
+  "@rootSettingsFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "rootAuthorizeRiskTitle": "Дать DSH Go доступ Root?",
+  "rootAuthorizeRiskBody": "Включённые плагины Root смогут менять системные файлы и выполнять любые команды, спрашивая так, как вы настроили.",
+  "rootAuthorizeRiskAction": "Разрешить Root",
+  "rootPolicyRiskTitle": "Ослабить подтверждение запросов Root?",
+  "rootPolicyRiskBody": "Часть действий Root будет выполняться без вопросов. Это может повредить систему или раскрыть данные.",
+  "rootPolicyRiskAction": "Ослабить подтверждение",
+  "rootTerminalRiskTitle": "Открыть Root-терминал?",
+  "rootTerminalRiskBody": "Каждая команда действует прямо на систему. Ошибка может помешать телефону запуститься.",
+  "rootTerminalRiskAction": "Открыть Root-терминал",
+  "androidShellRootRiskTitle": "Разрешить AI Shell выполнять команды от Root?",
+  "androidShellRootRiskBody": "Команды ИИ выполняются с UID 0 и могут менять любые системные файлы. Внимательно проверьте команду. «На этот ход» разрешает дальнейшие команды через канал Root до конца хода.",
+  "androidShellRootRiskAction": "Использовать Root",
+  "selfUpdateRootRiskTitle": "Тихо установить обновление через Root?",
+  "selfUpdateRootRiskBody": "Обновление установится сразу, без системного запроса.",
+  "selfUpdateRootRiskAction": "Установить через Root",
+  "androidShellRootBackend": "Root",
+  "androidShellErrorRootPluginRequired": "Плагин Root выключен. Включите его или используйте Shizuku / ADB.",
+  "androidShellErrorRootCancelled": "Разрешение Root отменено",
+  "androidShellErrorRootStartFailed": "Канал Root не запустился; проверьте, выдал ли Root-менеджер доступ",
+  "androidShellRootHint": "Команды выполняются от имени Root. Нужен включённый плагин Root.",
+  "androidShellConnectRoot": "Подключить канал Root",
+  "androidShellRootAvailable": "Плагин Root включён",
+  "selfUpdateRoot": "Root",
+  "selfUpdateRootHint": "Устанавливает через Root без системного запроса"
+}

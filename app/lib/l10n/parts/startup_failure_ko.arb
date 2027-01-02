@@ -1,0 +1,11 @@
+{
+  "phoneStartupFailureStopping": "시작 실패, 중지 중",
+  "phoneStartupFailureStoppingDetail": "시작하지 못해 중지하고 있어요. {reason}",
+  "phoneStartupTokenTimeout": "엔진이 {seconds}초 안에 시작하지 못했어요. 로그를 확인하세요",
+  "@phoneStartupTokenTimeout": {
+    "placeholders": {
+      "seconds": {"type": "String"}
+    }
+  },
+  "phoneStartupPortNotReady": "엔진은 시작됐지만 연결할 수 없어요. 로그를 확인하세요"
+}

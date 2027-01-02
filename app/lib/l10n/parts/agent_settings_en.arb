@@ -1,0 +1,180 @@
+{
+  "agentSettingsTitle": "Agent settings",
+  "agentSettingsEntryHint": "Sign-in, API keys and new chat defaults",
+  "agentSettingsSignInGroup": "Account and sign-in",
+  "agentSettingsSignIn": "Sign-in",
+  "agentSettingsApi": "API keys",
+  "agentSettingsKeysSaved": "{count, plural, =1{1 key saved} other{{count} keys saved}}",
+  "@agentSettingsKeysSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentSettingsDefaults": "New chat defaults",
+  "agentSettingsDefaultsUnknown": "Model, thinking and permissions",
+  "agentSettingsDefaultsLater": "Available after your first chat",
+  "agentSettingsDefaultsHint": "New chats only. “Default” leaves it to {name}",
+  "@agentSettingsDefaultsHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsDefaultChoice": "Whatever {name} uses",
+  "@agentSettingsDefaultChoice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdate": "Update",
+  "agentSettingsUpdateHint": "This version is too old; update to the one DSH Go supports",
+  "agentSettingsUpdating": "Updating…",
+  "agentSettingsInstall": "Install",
+  "agentCodexPackageMissing": "Codex lacks the package for this platform. Check your npm registry and rescan, or set the path to a working Codex",
+  "agentCodexReinstallTitle": "Reinstall Codex?",
+  "agentCodexReinstall": "Reinstall Codex",
+  "agentCodexReinstallConfirm": "npm installs @openai/codex@{version} globally, replacing the current version.",
+  "@agentCodexReinstallConfirm": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsUpdateUnsupported": "{name} can't be updated automatically on this host",
+  "@agentSettingsUpdateUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSettingsGone": "This host doesn't have this agent anymore",
+  "agentSettingsUnavailable": "This host can't run external agents",
+  "agentSignInAccount": "Signed in with an account",
+  "agentSignInMissing": "Not signed in",
+  "agentSignInUnknown": "It asks in the chat if it needs you to sign in",
+  "agentSignInMethods": "How it signs in",
+  "agentSignInRunOnHost": "Run {command} on the host",
+  "@agentSignInRunOnHost": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSignInSwitchAccount": "Switch account",
+  "agentSignInSwitchCodex": "Signs out first, then in again in your browser",
+  "agentSignInSwitchTitle": "Switch accounts?",
+  "agentSignInSwitchBody": "{name} signs out first and can’t be used until the new account is in.",
+  "@agentSignInSwitchBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSignInSwitchConfirm": "Switch",
+  "agentSignInSwitchOnHost": "Run this command in a terminal on the host and sign in with the other account.",
+  "agentSignInTerminal": "Sign in from a terminal on the host",
+  "agentSignInTerminalOnce": "Once is enough for every chat after",
+  "agentSignInTerminalHint": "Run this in a terminal on the host to sign in to {name}, then start a chat",
+  "@agentSignInTerminalHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSignInGoogle": "Sign in with Google",
+  "agentSignInGoogleHint": "Sign in in the browser, then bring the code back",
+  "agentSignInGooglePaste": "Sign in in the browser, copy the authorization code the page shows, and come back here",
+  "agentSignInGoogleCode": "Authorization code or callback URL",
+  "agentSignInGoogleReopen": "Open the browser again",
+  "agentSignInGoogleCodeInvalid": "That doesn't look like the code. Copy the one on the page and try again.",
+  "agentSignInTerminalRun": "Run this command in a terminal on the host and follow its prompts.",
+  "agentSignInDetails": "Details",
+  "agentSignInBackToAccount": "Back to the account",
+  "agentSignInBackToAccountHint": "New chats use {name}'s own sign-in",
+  "@agentSignInBackToAccountHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSignInUsesAccount": "New chats will use the account",
+  "agentApiKeysSaved": "Saved keys",
+  "agentApiKeysAdd": "Add an API key",
+  "agentApiKeysEdit": "Edit API key",
+  "agentApiKeysUses": "New chats use {name}",
+  "@agentApiKeysUses": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentApiKeysLoadFailed": "Couldn't read the saved keys",
+  "agentApiKeysUnsupported": "This host doesn't take API keys yet. Update DSH Go there and try again.",
+  "agentsTitle": "Agents",
+  "agentsReady": "{count, plural, one{1 ready} other{{count} ready}}",
+  "agentsInUse": "In use",
+  "agentsUse": "Chat with it",
+  "agentsNote": "Agents run on this host, each with its own account or API key",
+  "agentsManage": "Manage agents",
+  "agentsManageHint": "Install, sign in, API keys and defaults",
+  "agentsInstallHint": "Install {name} on this host",
+  "agentSignInClaude": "Sign in with a Claude account",
+  "agentSignInCode": "Authorization code",
+  "agentSignInSwitchPaste": "Sign in to another account in the browser",
+  "agentModeAcceptEdits": "Accept edits",
+  "agentModePlan": "Plan mode",
+  "agentModeBypass": "Bypass permissions",
+  "agentModeReadOnly": "Read only",
+  "agentModeAuto": "Auto",
+  "agentModeFullAccess": "Full access",
+  "agentControlModeAgyDefault": "Edits files on its own; asks before running commands",
+  "agentControlModeAgyAuto": "Does most things on its own; still asks before what can't be undone",
+  "agentSettingsDefaultsUnknownModels": "Model and thinking depth",
+  "agentsAfterInstall": "Once installed, sign in and choose the model and permissions here",
+  "agentsPick": "Choose an agent",
+  "agentLiveTitle": "Running now",
+  "agentLiveWaiting": "Waiting for you",
+  "agentLiveIdle": "Idle",
+  "agentLiveEnd": "End",
+  "agentLiveEndAll": "End all",
+  "agentLiveEndSession": "End session",
+  "agentLiveEndTitle": "End this session?",
+  "agentLiveEndAllTitle": "{count, plural, one{End this session?} other{End these {count} sessions?}}",
+  "agentLiveEndBody": "The turn in progress won’t finish. The chat history stays.",
+  "agentLiveEndFailed": "Couldn't end it: {detail}",
+  "agentLiveNote": "Ends itself after idling; send a message to pick it up again",
+  "terminalOpenFailed": "The terminal can't be opened right now",
+  "terminalRunThere": "Run in the terminal",
+  "terminalCommandHint": "Open the terminal in this chat's folder",
+  "agentLiveIdleFor": "{minutes, plural, one{Idle 1 min} other{Idle {minutes} min}}",
+  "agentLimitsTitle": "Running and ending",
+  "agentLimitsIdle": "End after idling for",
+  "agentLimitsIdleNow": "At once",
+  "agentLimitsIdleNever": "Never",
+  "agentLimitsIdleNeverHint": "When too many are running, the longest idle one still ends first",
+  "agentLimitsIdleNeverUnsupported": "This host doesn't support “Never” yet. Update DSH Go there and try again",
+  "agentLimitsIdleMinutes": "{minutes, plural, one{1 minute} other{{minutes} minutes}}",
+  "agentLimitsMax": "Running together, at most",
+  "agentLimitsNote": "Chats that are working, waiting for you or open are never ended",
+  "agentLimitsFailed": "Couldn't change it: {detail}",
+  "agentCodexServerCrash": "The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host",
+  "agentRemoveTitle": "Uninstall {name}?",
+  "agentRemoveComponent": "Uninstall",
+  "agentRemoveSdk": "Uninstall Claude SDK",
+  "agentRemoveSdkConfirm": "Deletes the Claude SDK DSH Go installed. Sign-ins and past chats stay, and you can reinstall it later.",
+  "agentComponentBusy": "It’s in use. End its chats and try again",
+  "agentRemoveAgy": "Uninstall Antigravity CLI",
+  "agentRemoveAgyConfirm": "Deletes the agy program DSH Go downloaded; other devices lose it too. Sign-ins and past chats stay."
+}

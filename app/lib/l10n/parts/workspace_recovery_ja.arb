@@ -1,0 +1,18 @@
+{
+  "workspaceRecoveryTitle": "ワークスペース索引のリカバリ",
+  "workspaceRecoveryEnable": "リカバリ用索引を使用",
+  "workspaceRecoveryDisable": "元の索引に戻す",
+  "workspaceRecoveryHint": "チャット一覧が開かないとき、予備の索引で復旧",
+  "workspaceRecoveryActive": "リカバリ用索引を使用中。元の索引も残っています",
+  "workspaceRecoveryWorking": "処理中…",
+  "workspaceRecoveryEnableBody": "エンジンを再起動し、既存のフォルダから一覧を作り直します。チャットと元の索引は残ります。ワークスペースの名前、並び順、アーカイブは引き継がれず、空のワークスペースは表示されない場合があります。",
+  "workspaceRecoveryDisableBody": "エンジンを再起動します。元の不具合が再発することがあります。リカバリ用索引と新しいチャットは残りますが、元の一覧に表示されない場合があります。",
+  "workspaceRecoveryEnableStart": "有効化して再起動",
+  "workspaceRecoveryDisableStart": "元の索引で再起動",
+  "workspaceRecoveryUnavailable": "このバージョンは索引リカバリに対応していません。アプリを更新してください。",
+  "workspaceRecoveryRestartIncomplete": "切り替えましたが、古いエンジンがまだ停止していません。停止後に起動してください。",
+  "workspaceRecoverySaveFailed": "切り替えできず、エンジンは再起動していません。ログを確認してください。",
+  "workspaceRecoveryFailed": "操作を完了できませんでした。エンジンのログを確認してください。",
+  "workspaceRecoveryEnableAsk": "リカバリ用索引に切り替えますか？",
+  "workspaceRecoveryDisableAsk": "元の索引に戻しますか？"
+}

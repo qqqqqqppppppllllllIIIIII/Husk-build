@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_prompt_allow_visual">이 작업에서 이 범위의 스크린샷 탭 허용</string>
+    <string name="phone_confirm_visual_main">이 작업이 “%1$s”의 현재 창에서 스크린샷을 보고 탭하도록 허용할까요? 불확실하거나 민감한 대상은 계속 먼저 묻습니다.</string>
+    <string name="phone_confirm_visual_background">이 작업이 백그라운드의 “%1$s”에서 스크린샷을 보고 탭하도록 허용할까요? 불확실하거나 민감한 대상은 계속 먼저 묻습니다.</string>
+</resources>

@@ -1,0 +1,112 @@
+# Install as .github/workflows/harmony-hap.yml in the private build repository.
+# Everything here runs on self-hosted machines. The Dart AOT needs macOS, so it comes from the
+# public repository's ohos-compile.yml run of the same commit; ohos-release-dispatch.yml there
+# starts one when the release commit has none.
+name: Build unsigned dsh-Go HarmonyOS HAP
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full commit SHA from ccch1mneyyy/dsh-Go
+        required: true
+        type: string
+      backup_runner:
+        description: Use the backup machine (labels harmony, dsh-go-ohos-build) instead of the server
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ fromJSON(inputs.backup_runner && '["self-hosted","harmony","dsh-go-ohos-build"]' || '["self-hosted","dsh-go-server"]') }}
+    timeout-minutes: 75
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+    steps:
+      - name: Accept only a commit already on dsh-Go main
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'source_sha must be a full lowercase commit SHA' >&2
+            exit 1
+          fi
+          comparison="$(curl -fsSL "https://api.github.com/repos/ccch1mneyyy/dsh-Go/compare/$SOURCE_SHA...main?per_page=1")"
+          if ! jq -e --arg sha "$SOURCE_SHA" '.base_commit.sha == $sha and .merge_base_commit.sha == $sha' <<< "$comparison" >/dev/null; then
+            echo 'source_sha must already be on ccch1mneyyy/dsh-Go main' >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ccch1mneyyy/dsh-Go
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+
+      # The server has Python 3.12 in its image.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: inputs.backup_runner
+        with:
+          python-version: '3.12'
+
+      - name: Read the runtime's pinned Node version
+        id: runtime
+        run: |
+          python3 -I -c 'import json; print("node=" + json.load(open("runtime/ohos/package/composition.json"))["nodeVersion"])' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.runtime.outputs.node }}
+          package-manager-cache: false
+
+      # The whale-girl companion pack stays out of the public dsh-Go repository; release
+      # APKs carry it (tooling/build-apk.sh), and so do these HAPs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: build-assets
+          sparse-checkout: companion
+          persist-credentials: false
+
+      # A release can be published while the compile of its commit still runs.
+      - name: Download the commit's AOT from the public repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="ohos-aot-$SOURCE_SHA"
+          runs="repos/ccch1mneyyy/dsh-Go/actions/workflows/ohos-compile.yml/runs?head_sha=$SOURCE_SHA&per_page=20"
+          for _ in $(seq 1 60); do
+            # Anyone's fork can upload an artifact of this name; only the repository's own runs count.
+            id="$(gh api "repos/ccch1mneyyy/dsh-Go/actions/artifacts?name=$name&per_page=100" --jq \
+              '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')"
+            [[ -z "$id" ]] || break
+            running="$(gh api "$runs" --jq '[.workflow_runs[] | select(.status != "completed")] | length')"
+            [[ "$running" != 0 ]] || break
+            sleep 30
+          done
+          if [[ -z "$id" ]]; then
+            echo "No compiled AOT for $SOURCE_SHA; run ohos-compile.yml on the release tag in dsh-Go first" >&2
+            exit 1
+          fi
+          gh run download "$id" --repo ccch1mneyyy/dsh-Go -n "$name" -D "$RUNNER_TEMP/dsh-go-aot"
+
+      - name: Compose the runtime and build the unsigned sideload HAP
+        id: build
+        run: |
+          hap="$RUNNER_TEMP/dsh-go-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-unsigned.hap"
+          # check-arkts.sh stages oh_modules for an offline check.
+          offline_bin="$(mktemp -d "$RUNNER_TEMP/dsh-go-offline.XXXXXXXX")"
+          printf '#!/bin/sh\nexit 127\n' > "$offline_bin/ohpm"
+          chmod +x "$offline_bin/ohpm"
+          aot="$RUNNER_TEMP/dsh-go-aot-companion"
+          python3 -I tooling/ohos/bundle-companion-pack.py --aot "$RUNNER_TEMP/dsh-go-aot" --pack build-assets/companion/whale-girl.zip --out "$aot"
+          env -u ohpmBin PATH="$offline_bin:$PATH" bash tooling/ohos/ci/package-hap.sh "$aot" "$hap"
+          echo "hap=$hap" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-go-ohos-${{ inputs.source_sha }}-unsigned-hap
+          path: ${{ steps.build.outputs.hap }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14

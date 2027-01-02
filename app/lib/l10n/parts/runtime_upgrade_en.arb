@@ -1,0 +1,8 @@
+{
+  "phoneRuntimeUpgradeBase": "Your Linux environment may not work with the new engine, so the update is paused. Back up, then contact the maintainer. Don’t reset or uninstall.",
+  "phoneRuntimeUpgradeManifest": "The update failed verification and is paused; your environment is intact. Download the official package again. Don’t reset.",
+  "phoneRuntimeArchiveExtract": "Couldn’t unpack the runtime. Download the app again from the official page and install over it. No need to uninstall or reset.",
+  "phoneRuntimeUpgradeInterrupted": "The upgrade was interrupted; your data is safe. Try installing again. If that fails, export diagnostics and contact the maintainer. Don’t reset.",
+  "phoneRuntimeUpgradeSymlink": "A system folder was replaced with a symlink, so the update is paused; your environment is intact. Back up, then contact the maintainer.",
+  "phoneRuntimeUpgradeRunning": "The old engine is still running, so the update hasn’t started. Stop it and try again."
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_diagnostics_consent_title">キーボードのログを読み取りますか？</string>
+    <string name="ime_diagnostics_consent_body">直近 2 分間のキーボードイベントを読み取ります。入力した文字は含みません。</string>
+    <string name="ime_diagnostics_consent_cancel">キャンセル</string>
+    <string name="ime_diagnostics_consent_collect">1 回読み取る</string>
+</resources>

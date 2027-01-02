@@ -1,0 +1,142 @@
+{
+  "pullRequestRowTitle": "PR",
+  "pullRequestDraft": "草稿",
+  "pullRequestMerged": "已合并",
+  "pullRequestClosed": "已关闭",
+  "pullRequestOpen": "开着",
+  "pullRequestChecksShort": "CI {passed}/{total}",
+  "@pullRequestChecksShort": {
+    "placeholders": {
+      "passed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pullRequestConflicts": "有冲突",
+  "pullRequestChangesRequested": "要求修改",
+  "pullRequestApproved": "已批准",
+  "pullRequestReviewRequired": "待审",
+  "pullRequestSignInValue": "登录后可看",
+  "pullRequestNoAccessValue": "看不到仓库",
+  "pullRequestRateLimitedValue": "GitHub 限流",
+  "pullRequestCiFailing": "有检查失败",
+  "pullRequestCiRunning": "检查进行中",
+  "pullRequestCiPassing": "检查全部通过",
+  "pullRequestCiCancelled": "有检查被取消",
+  "pullRequestChecks": "检查",
+  "pullRequestChecksFailed": "{count} 项失败",
+  "@pullRequestChecksFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pullRequestChecksRunning": "{count} 项进行中",
+  "@pullRequestChecksRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pullRequestChecksPassed": "{count} 项通过",
+  "@pullRequestChecksPassed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pullRequestChecksCancelled": "{count} 项取消",
+  "@pullRequestChecksCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pullRequestChecksSkipped": "{count} 项跳过",
+  "@pullRequestChecksSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pullRequestChecksNone": "这个提交没有检查",
+  "pullRequestChecksTruncated": "只列出了前 100 项",
+  "pullRequestChecksShowRest": "其余 {count} 项",
+  "@pullRequestChecksShowRest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pullRequestChecksHideRest": "收起",
+  "pullRequestReview": "评审",
+  "pullRequestReviewNone": "还没有人评审",
+  "pullRequestReviewWaiting": "等待评审",
+  "pullRequestMerge": "能否合并",
+  "pullRequestMergeReady": "可以合并",
+  "pullRequestMergeConflicts": "有冲突，要先解决",
+  "pullRequestMergeBlocked": "被分支保护拦着",
+  "pullRequestMergeBehind": "落后于 {base}",
+  "@pullRequestMergeBehind": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "pullRequestMergeUnknown": "GitHub 还在计算",
+  "pullRequestOpenOnGitHub": "在 GitHub 打开",
+  "pullRequestOpenFailed": "没能打开浏览器",
+  "pullRequestRefresh": "刷新",
+  "pullRequestStale": "暂时连不上 GitHub，下面是上次查到的。",
+  "pullRequestRateLimited": "GitHub 限制了查询次数，{time} 后恢复。登录后额度更高",
+  "@pullRequestRateLimited": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pullRequestSignInNeeded": "看不到 {repo} 的 PR，登录 GitHub 后再试",
+  "@pullRequestSignInNeeded": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "pullRequestNoAccess": "@{login} 没有 {repo} 的权限，可换个账号，或让组织批准这个应用",
+  "@pullRequestNoAccess": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      },
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "pullRequestSignIn": "登录 GitHub",
+  "pullRequestSwitchAccount": "换个账号",
+  "pullRequestSignedIn": "用 GitHub 账号 @{login} 查询",
+  "@pullRequestSignedIn": {
+    "placeholders": {
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "pullRequestAnonymous": "未登录，只能看公开仓库",
+  "pullRequestSignOut": "退出",
+  "pullRequestSignInTitle": "登录 GitHub 查看 PR",
+  "pullRequestSignInLead": "登录后能看私有仓库的 PR 和 CI。授权包含写入权限，App 只用来读取；令牌只存在本机，只发给 GitHub。可随时在 GitHub「Settings › Applications」撤销。"
+}

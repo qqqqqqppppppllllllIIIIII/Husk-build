@@ -1,0 +1,20 @@
+{
+  "starPromptTitle": "{hours, plural, =0{Esta ballenita ya lleva media hora acompañándote en DSH Go⁠~} one{Esta ballenita ya lleva una hora acompañándote en DSH Go⁠~} other{Esta ballenita ya lleva {hours} horas acompañándote en DSH Go⁠~}}",
+  "starPromptBody": "DSH Go es gratis y de código abierto. Si te ayuda, ¡dale una Star!",
+  "starPromptPlea": "¡Por favor~ De verdad importa muchísimo!",
+  "starPromptBody2": "Una Star toma segundos y ayuda a que más gente descubra DSH Go.",
+  "starPromptPlea2": "Solo falta tu estrella~",
+  "starPromptBody3": "Gratis y sin anuncios. Las Stars hacen que más gente lo conozca.",
+  "starPromptPlea3": "Esta ballenita espera con ojos ilusionados~",
+  "starPromptBody4": "Si abres DSH Go cada día, una Star es el mejor agradecimiento para su autor.",
+  "starPromptPlea4": "¡Por favor, solo un toque~!",
+  "starPromptBody5": "Es la última vez que te lo pido. Con Star o sin ella, aquí seguiré.",
+  "starPromptPlea5": "¡Última vez, por favor!",
+  "starPromptStar": "Dar Star en GitHub",
+  "starPromptDone": "Ya di Star",
+  "starPromptLater": "Quizá luego",
+  "starSettingsTitle": "Dar Star a DSH Go en GitHub",
+  "starMonthTitle": "DSH Go cumple un mes⁠~",
+  "starMonthBody": "Un mes, más de 20 versiones, siempre gratis y de código abierto. Con más Stars, más gente lo descubre.",
+  "starMonthPlea": "Más de 35 000 personas ya encendieron su estrella; solo falta la tuya⁠~"
+}

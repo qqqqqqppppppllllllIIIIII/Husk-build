@@ -1,0 +1,4 @@
+{
+  "hostDetailsConnectionType": "Connection type",
+  "hostDetailsSshNetworkHint": "Over an SSH tunnel; latency isn’t measured"
+}

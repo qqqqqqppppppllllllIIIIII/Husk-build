@@ -1,0 +1,18 @@
+{
+  "workspaceRecoveryTitle": "워크스페이스 인덱스 복구",
+  "workspaceRecoveryEnable": "복구 워크스페이스 인덱스 사용",
+  "workspaceRecoveryDisable": "원본 인덱스 다시 사용",
+  "workspaceRecoveryHint": "대화 목록이 열리지 않을 때 예비 인덱스를 써요",
+  "workspaceRecoveryActive": "복구 인덱스를 사용 중이에요. 원본도 남아 있어요",
+  "workspaceRecoveryWorking": "처리 중…",
+  "workspaceRecoveryEnableBody": "엔진이 다시 시작되고 기존 폴더로 목록을 새로 만들어요. 대화와 원본 인덱스는 유지돼요. 워크스페이스 이름, 순서, 보관 상태는 옮겨지지 않고 빈 워크스페이스는 보이지 않을 수 있어요.",
+  "workspaceRecoveryDisableBody": "엔진이 다시 시작되고 원래 문제가 다시 생길 수 있어요. 복구 인덱스와 새 대화는 유지되지만 원래 목록에는 안 보일 수 있어요.",
+  "workspaceRecoveryEnableStart": "활성화 후 재시작",
+  "workspaceRecoveryDisableStart": "원본 인덱스로 재시작",
+  "workspaceRecoveryUnavailable": "이 버전은 인덱스 복구를 지원하지 않아요. 앱을 업데이트하세요.",
+  "workspaceRecoveryRestartIncomplete": "바꿨지만 이전 엔진이 아직 멈추지 않았어요. 멈춘 뒤 직접 시작하세요.",
+  "workspaceRecoverySaveFailed": "바꾸지 못했고 엔진도 다시 시작하지 않았어요. 로그를 확인하세요.",
+  "workspaceRecoveryFailed": "작업을 끝내지 못했어요. 엔진 로그를 확인하고 다시 시도하세요.",
+  "workspaceRecoveryEnableAsk": "복구 인덱스로 바꿀까요?",
+  "workspaceRecoveryDisableAsk": "원본 인덱스로 돌아갈까요?"
+}

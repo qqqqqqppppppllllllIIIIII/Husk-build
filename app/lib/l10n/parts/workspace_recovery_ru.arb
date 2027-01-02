@@ -1,0 +1,18 @@
+{
+  "workspaceRecoveryTitle": "Восстановление индекса рабочей области",
+  "workspaceRecoveryEnable": "Переключиться на резервный индекс",
+  "workspaceRecoveryDisable": "Вернуться к исходному индексу",
+  "workspaceRecoveryHint": "Запасной индекс, если список чатов не открывается",
+  "workspaceRecoveryActive": "Используется резервный индекс, исходный сохранён",
+  "workspaceRecoveryWorking": "Выполняется…",
+  "workspaceRecoveryEnableBody": "Движок перезапустится и соберёт список по существующим папкам. Чаты и исходный индекс сохранятся. Названия, порядок и архивы не перенесутся, пустые области могут не появиться.",
+  "workspaceRecoveryDisableBody": "Движок перезапустится, прежняя ошибка может вернуться. Резервный индекс и новые чаты сохранятся, но в исходном списке их может не быть.",
+  "workspaceRecoveryEnableStart": "Включить и перезапустить",
+  "workspaceRecoveryDisableStart": "Вернуть исходный и перезапустить",
+  "workspaceRecoveryUnavailable": "Эта версия не поддерживает восстановление индекса. Обновите приложение.",
+  "workspaceRecoveryRestartIncomplete": "Переключено, но старый движок ещё не остановился. Запустите его после остановки.",
+  "workspaceRecoverySaveFailed": "Не удалось переключить, движок не перезапущен. Проверьте журнал и повторите.",
+  "workspaceRecoveryFailed": "Не удалось завершить. Проверьте журнал движка и повторите.",
+  "workspaceRecoveryEnableAsk": "Перейти на резервный индекс?",
+  "workspaceRecoveryDisableAsk": "Вернуться к исходному индексу?"
+}

@@ -1,0 +1,104 @@
+{
+  "computerThisComputer": "这台电脑",
+  "computerErrUnknown": "{name} 不认识这台设备了，请重新扫码配对",
+  "@computerErrUnknown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "computerErrVersion": "和 {name} 的版本不兼容，请把两边都更新",
+  "@computerErrVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "computerErrUnreachable": "连不上 {name}，确认它开着并在同一个网络",
+  "@computerErrUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "computerNoDshTitle": "这台电脑上没有 DSH",
+  "computerDshIdleTitle": "DSH 还没启动",
+  "computerNoChatsYet": "启动 DSH 后，对话会列在这里",
+  "computerStartDsh": "启动 DSH",
+  "computerInstallDsh": "安装 DSH",
+  "computerDshFailed": "DSH 没能启动：{error}",
+  "@computerDshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "computerSectionTitle": "电脑",
+  "computerSectionFooter": "扫电脑上 DSH Go 的配对码，不用账号",
+  "computerPairEntry": "扫一扫连接电脑",
+  "computerPairSubtitle": "扫电脑上的二维码，或粘贴配对链接",
+  "computerPairAddress": "地址",
+  "computerPairHint": "只配对自己的电脑，配对后能用它的全部 Agent",
+  "computerPairErrNotLink": "这不是电脑的配对链接。",
+  "computerPairErrExpired": "配对码已失效，请在电脑上换一个",
+  "computerPairErrUnreachable": "连不上这台电脑，确认它开着并在同一个网络",
+  "computerPairErrRefused": "电脑拒绝了配对，更新两边版本后重新扫码",
+  "computerRemoveTitle": "移除 {name}？",
+  "@computerRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "computerRemoveBody": "再连要重新配对，电脑上的记录需在电脑上移除。",
+  "computerRemove": "移除",
+  "computerRename": "名称",
+  "computerScanConnectSubtitle": "桌面版和 DSH Remote 的二维码都能扫",
+  "computerErrRelayAuth": "{name} 的中继访问令牌无效或未提供，请检查令牌后重新配对。",
+  "@computerErrRelayAuth": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "computerErrRelayBusy": "{name} 的中继连接数已满，请稍后重试。",
+  "@computerErrRelayBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "computerPairRelay": "中继",
+  "computerPairRelayTokenTitle": "需要中继访问令牌",
+  "computerPairRelayTokenBody": "这个中继需要访问令牌，令牌只存在本机。",
+  "computerPairRelayTokenHint": "输入中继访问令牌",
+  "computerPairRelayTokenSubmit": "继续配对",
+  "computerPairErrRelayAuthInvalid": "中继访问令牌无效，请检查后重试。",
+  "computerPairErrRelayBusy": "中继当前连接数已达上限，请稍后再试。",
+  "computerPairErrRelayUnreachable": "连不上这台电脑。请确认它在线，且中继服务可用。",
+  "computerRelayUrlLabel": "自建中继地址（可选）",
+  "computerRelayUrlHelp": "留空就只走局域网",
+  "computerRelayTokenLabel": "中继访问令牌（可选）",
+  "computerScopeLanOnly": "仅局域网",
+  "computerScopeCrossNetwork": "支持跨网",
+  "computerScopeRelay": "自建中继",
+  "computerPairScope": "范围",
+  "computerPairLanOnlyHint": "这个码只能在同一局域网用。要在外面连，先在电脑「设备」里开启自建中继或 DSH Remote",
+  "computerPairRelayCrossNetHint": "同一局域网直连，在外走加密中继",
+  "computerSectionLanOnlyFooter": "「仅局域网」的电脑要连同一个 Wi-Fi。在外使用，先在电脑「设备」里开启自建中继或 DSH Remote",
+  "computerPairedLanOnlyNotice": "已连接「{name}」，仅限局域网",
+  "@computerPairedLanOnlyNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_diagnostics_consent_title">¿Leer el registro del teclado?</string>
+    <string name="ime_diagnostics_consent_body">Lee los eventos del teclado de los últimos 2 minutos, sin lo que escribiste.</string>
+    <string name="ime_diagnostics_consent_cancel">Cancelar</string>
+    <string name="ime_diagnostics_consent_collect">Leer una vez</string>
+</resources>

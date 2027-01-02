@@ -1,0 +1,39 @@
+{
+  "mediaConfigKeySaved": "Saved · not verified",
+  "mediaConfigKeyUnknown": "Status unavailable",
+  "mediaConfigKeyNote": "Key status comes from the host. Generate something to confirm it works.",
+  "mediaConfigConsumers": "Shared by {services}, and maybe other integrations on the host. Changing or removing it affects them all.",
+  "mediaConfigCheck": "Check saved configuration",
+  "mediaConfigCheckNote": "Checks local settings only: no network, no charges. Generate something to test the key and model.",
+  "mediaConfigCheckReady": "No local configuration issues found",
+  "mediaConfigCheckMissingKey": "The host has not reported a saved key.",
+  "mediaConfigCheckModels": "No model selected, or a selected one isn’t available.",
+  "mediaConfigCheckDisabled": "This service is switched off.",
+  "mediaConfigUrlInvalid": "Enter an API root starting with https://, without parameters or keys",
+  "mediaConfigUrlEndpoint": "That’s a full endpoint. Enter just the API root.",
+  "mediaConfigUrlRoot": "Enter just the domain, like https://host",
+  "mediaConfigUrlHint": "Enter the API root. For OpenAI-compatible services keep the prefix, such as /v1.",
+  "mediaConfigPreview": "Create request preview",
+  "mediaConfigPreviewNote": "Generation requests go here",
+  "mediaConfigPreviewUnavailable": "Request path unavailable in this host catalogue.",
+  "mediaConfigTargetTitle": "Reuse key at a different target?",
+  "mediaConfigTargetBody": "Your key and requests will go to {after} instead of {before}. Continue only if you trust it.",
+  "mediaConfigTargetConfirm": "Trust target and continue",
+  "@mediaConfigConsumers": {
+    "placeholders": {
+      "services": {
+        "type": "String"
+      }
+    }
+  },
+  "@mediaConfigTargetBody": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  }
+}

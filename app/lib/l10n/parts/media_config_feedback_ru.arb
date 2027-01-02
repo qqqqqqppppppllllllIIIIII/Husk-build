@@ -1,0 +1,22 @@
+{
+  "mediaConfigKeySaved": "Сохранён · не проверен",
+  "mediaConfigKeyUnknown": "Статус неизвестен",
+  "mediaConfigKeyNote": "Состояние ключа сообщает хост. Проверьте его генерацией.",
+  "mediaConfigConsumers": "Ключ общий для: {services}; возможно, и для других интеграций хоста. Изменение или удаление затронет всех.",
+  "mediaConfigCheck": "Проверить сохранённые настройки",
+  "mediaConfigCheckNote": "Проверяются только локальные настройки: без сети и оплаты. Ключ и модель проверит сама генерация.",
+  "mediaConfigCheckReady": "Проблем в локальной конфигурации не найдено",
+  "mediaConfigCheckMissingKey": "Хост ещё не сообщил о сохранённом ключе.",
+  "mediaConfigCheckModels": "Модель не выбрана или недоступна.",
+  "mediaConfigCheckDisabled": "Этот сервис отключён.",
+  "mediaConfigUrlInvalid": "Укажите корень API с https:// без параметров и ключей",
+  "mediaConfigUrlEndpoint": "Это полный адрес запроса. Укажите только корень API.",
+  "mediaConfigUrlRoot": "Укажите только домен, например https://host",
+  "mediaConfigUrlHint": "Укажите корень API. Для OpenAI-совместимых сервисов сохраните префикс, например /v1.",
+  "mediaConfigPreview": "Предпросмотр запроса создания",
+  "mediaConfigPreviewNote": "Сюда отправляются запросы на генерацию",
+  "mediaConfigPreviewUnavailable": "Путь запроса отсутствует в каталоге этого хоста.",
+  "mediaConfigTargetTitle": "Использовать ключ с другим адресом?",
+  "mediaConfigTargetBody": "Ключ и запросы будут отправляться на {after} вместо {before}. Продолжайте, только если доверяете этому адресу.",
+  "mediaConfigTargetConfirm": "Доверять адресу и продолжить"
+}

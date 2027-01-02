@@ -1,0 +1,18 @@
+{
+  "workspaceRecoveryTitle": "工作区索引救援",
+  "workspaceRecoveryEnable": "启用工作区索引救援",
+  "workspaceRecoveryDisable": "恢复使用原索引",
+  "workspaceRecoveryHint": "对话列表打不开时，用备用索引找回",
+  "workspaceRecoveryActive": "正在使用救援索引，原索引仍保留",
+  "workspaceRecoveryWorking": "处理中…",
+  "workspaceRecoveryEnableBody": "引擎会重启，并按现有目录重建列表。对话和原索引都保留；工作区的名称、顺序和归档不会带过来，空工作区可能不显示。",
+  "workspaceRecoveryDisableBody": "引擎会重启，原来的故障可能再出现。救援索引和期间的新对话都保留，但新对话可能不在原列表里。",
+  "workspaceRecoveryEnableStart": "启用并重启",
+  "workspaceRecoveryDisableStart": "使用原索引并重启",
+  "workspaceRecoveryUnavailable": "当前版本不支持索引救援，请更新 App。",
+  "workspaceRecoveryRestartIncomplete": "已切换，但旧引擎还没停。等它停下后手动启动。",
+  "workspaceRecoverySaveFailed": "没能切换，引擎没有重启。看看日志后重试。",
+  "workspaceRecoveryFailed": "操作未完成，看看引擎日志后重试。",
+  "workspaceRecoveryEnableAsk": "改用救援索引？",
+  "workspaceRecoveryDisableAsk": "改回原索引？"
+}

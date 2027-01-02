@@ -1,0 +1,103 @@
+{
+  "workshopMinePublish": "Submit",
+  "workshopMinePublishHint": "Shows up in Discover once approved",
+  "workshopMineCreatorStats": "Creator stats",
+  "workshopMineCreatorWorks": "Approved works",
+  "workshopMineCreatorDownloads": "Total installs",
+  "workshopMineCreatorLikes": "Total likes",
+  "workshopMineSignInTitle": "Submissions belong to a GitHub account",
+  "workshopMineSignInMessage": "Sign in to see what you have sent in.",
+  "workshopMineConsentTitle": "One more step",
+  "workshopMineConsentMessage": "Your GitHub credential is sent to the Workshop to verify you. Agree to see your uploads.",
+  "workshopMineConsentAction": "See details",
+  "workshopMineEmptyTitle": "No submissions yet",
+  "workshopMineEmptyMessage": "Made a pet or a companion? Send it in for others to use.",
+  "workshopMineEmptyFiltered": "Nothing with this status",
+  "workshopMineLoadFailed": "Couldn't load your submissions",
+  "workshopMineStale": "Couldn't get the latest. Showing what was loaded before.",
+  "workshopMineLoadMore": "Load more",
+  "workshopMineStatusPending": "In review",
+  "workshopMineStatusApproved": "Approved",
+  "workshopMineStatusRejected": "Rejected",
+  "workshopMineStatusWithdrawn": "Withdrawn",
+  "workshopMineStatusDraft": "Draft",
+  "workshopMineDetailTitle": "Submission",
+  "workshopMineRefreshOne": "Refresh this one",
+  "workshopMineAboutPending": "Waiting for review. Once approved it appears in Browse.",
+  "workshopMineAboutApproved": "Approved. Check Browse to see if it’s live.",
+  "workshopMineAboutRejected": "Not approved.",
+  "workshopMineAboutWithdrawn": "Withdrawn for good. The Workshop keeps this record; you can hide it in All.",
+  "workshopMineHideWithdrawn": "Hide withdrawn submissions on this device",
+  "workshopMineAllHidden": "All loaded submissions are hidden. Turn this off to show them again.",
+  "workshopMineAboutDraft": "The file hasn't finished uploading, so it isn't in review.",
+  "workshopMineReviewReason": "Reviewer's note",
+  "workshopMineWithdrawReason": "Reason for withdrawing",
+  "workshopMineWithdrawReasonHint": "For example: wrong file, want to change it first",
+  "workshopMineCreatedAt": "Submitted",
+  "workshopMineUpdatedAt": "Last updated",
+  "workshopMineDetailStale": "Couldn't refresh this one. Showing the status loaded before.",
+  "workshopMineAccountChanged": "The account has changed",
+  "workshopMineAccountChangedMessage": "This submission belongs to the previous account and is no longer shown.",
+  "workshopMineWithdraw": "Withdraw",
+  "workshopMineWithdrawConfirmTitle": "Withdraw this submission?",
+  "workshopMineWithdrawConfirmMessage": "“{title}” is taken down: nobody can download this version, and its version number can’t be reused. This can’t be undone.",
+  "@workshopMineWithdrawConfirmMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "workshopMineWithdrawConfirm": "Withdraw",
+  "workshopMineWithdrawing": "Withdrawing…",
+  "workshopMineWithdrawDone": "Submission withdrawn",
+  "workshopMineWithdrawUnknown": "Not sure it was withdrawn. Check the result first.",
+  "workshopMineWithdrawQuery": "Check result",
+  "workshopMineWithdrawStill": "It hasn't been withdrawn. You can withdraw it again if you still want to.",
+  "workshopMineWithdrawReconciled": "It is withdrawn now.",
+  "workshopMineReasonEmpty": "Write a reason first.",
+  "workshopMineReasonTooLong": "At most {max} characters. This is too long.",
+  "@workshopMineReasonTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "workshopMineReasonBadChars": "It contains characters that can't be used. Remove them and try again.",
+  "workshopMineReasonRejected": "This reason wasn't accepted. Change it and try again.",
+  "workshopReportTarget": "{title} · {version}",
+  "@workshopReportTarget": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "workshopReportReason": "Reason",
+  "workshopReportReasonHint": "What's wrong with it, e.g. infringement or unsuitable content",
+  "workshopReportNote": "A reviewer will look at it. The item isn’t taken down automatically.",
+  "workshopReportSubmit": "Send report",
+  "workshopReportSending": "Sending…",
+  "workshopReportDone": "Report received. A reviewer will look at it.",
+  "workshopReportSignInTitle": "Reporting needs a GitHub account",
+  "workshopReportSignInMessage": "Sign in to send a report.",
+  "workshopReportConsentMessage": "Your GitHub credential is sent to the Workshop to verify you. Agree to report.",
+  "workshopReportUnknownTitle": "Not sure it arrived",
+  "workshopReportUnknownMessage": "Your last report may have arrived, but there’s no way to check. Sending again could duplicate it.",
+  "workshopReportUnknownOther": "That report was about {id} {version}.",
+  "@workshopReportUnknownOther": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "workshopReportUnknownAgain": "I understand, write it again"
+}

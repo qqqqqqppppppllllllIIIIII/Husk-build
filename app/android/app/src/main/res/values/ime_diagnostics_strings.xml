@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_diagnostics_consent_title">Read keyboard logs?</string>
+    <string name="ime_diagnostics_consent_body">Reads keyboard events from the last 2 minutes, never what you typed.</string>
+    <string name="ime_diagnostics_consent_cancel">Cancel</string>
+    <string name="ime_diagnostics_consent_collect">Read once</string>
+</resources>

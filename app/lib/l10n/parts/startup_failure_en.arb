@@ -1,0 +1,18 @@
+{
+  "phoneStartupFailureStopping": "Startup failed; stopping",
+  "phoneStartupFailureStoppingDetail": "Startup failed; stopping. {reason}",
+  "@phoneStartupFailureStoppingDetail": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStartupTokenTimeout": "The engine didn't start within {seconds} s. Check the log",
+  "@phoneStartupTokenTimeout": {
+    "placeholders": {
+      "seconds": {"type": "String"}
+    }
+  },
+  "phoneStartupPortNotReady": "The engine started but can't be reached. Check the log"
+}

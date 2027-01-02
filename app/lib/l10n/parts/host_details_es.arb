@@ -1,0 +1,4 @@
+{
+  "hostDetailsConnectionType": "Tipo de conexión",
+  "hostDetailsSshNetworkHint": "Por túnel SSH; no se mide la latencia"
+}

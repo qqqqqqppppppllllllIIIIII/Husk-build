@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "phoneTaskResultReady": "Task complete · View result",
+  "phoneTaskEndedResult": "Task ended · View result",
+  "phoneBackgroundGuideTitle": "Confirmations and return",
+  "phoneBackgroundGuideBody": "DSH Go shows a card or notification when it needs you. Allow notifications and pop-ups for phone control.",
+  "phoneBackgroundOemHint": "Also allow “Display pop-up windows while running in background” so it can return to DSH Go when done.",
+  "phoneBackgroundGotIt": "Got it",
+  "phoneBackgroundOpenSettings": "Open system settings",
+  "phoneBackgroundNotificationBlocked": "App notifications are on. Allow pop-ups for “Phone control approval”.",
+  "phonePrivilegedUpgrade": "This version doesn't support that privileged channel. Update DSH Go.",
+  "phonePrivilegedSui": "Sui",
+  "phonePrivilegedRoot": "Root",
+  "phonePrivilegedSuiDescription": "Connects through the Sui module once you allow it.",
+  "phonePrivilegedRootDescription": "Works with Magisk, KernelSU and APatch. Asks for access when you choose it.",
+  "phonePrivilegedRootPrepare": "Authorize root",
+  "phonePrivilegedRootUnchecked": "Not checked",
+  "phonePrivilegedGrantRoot": "Grant with root",
+  "phonePrivilegedGrantSui": "Grant with Sui",
+  "phonePrivilegedGrantSuiPermission": "Authorize Sui, then grant",
+  "phonePrivilegedRootRiskTitle": "Give DSH Go root access?",
+  "phonePrivilegedRootRiskBody": "DSH Go will run a background service as root, which can change the whole system. Your root manager will ask you too."
+}

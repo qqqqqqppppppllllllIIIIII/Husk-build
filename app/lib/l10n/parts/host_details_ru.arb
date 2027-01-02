@@ -1,0 +1,4 @@
+{
+  "hostDetailsConnectionType": "Тип подключения",
+  "hostDetailsSshNetworkHint": "Через SSH-туннель; задержка не измеряется"
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_diagnostics_consent_title">키보드 로그를 읽을까요?</string>
+    <string name="ime_diagnostics_consent_body">최근 2분간의 키보드 이벤트를 읽습니다. 입력한 글자는 포함하지 않습니다.</string>
+    <string name="ime_diagnostics_consent_cancel">취소</string>
+    <string name="ime_diagnostics_consent_collect">한 번 읽기</string>
+</resources>

@@ -1,0 +1,13 @@
+{
+  "phoneKeepTitle": "{mode, select, shizuku{Сохранять канал Shizuku} sui{Сохранять канал Sui} root{Сохранять канал Root} adb{Сохранять канал прямого ADB} other{Сохранять этот канал}}",
+  "phoneKeepRootDescription": "После обрыва или перезагрузки снова запрашивает root",
+  "phoneKeepSharedDescription": "После обрыва или перезагрузки подключается с имеющимся доступом",
+  "phoneKeepAdbDescription": "После обрыва или перезагрузки подключается по Wi‑Fi и, если разрешено, включает отладку",
+  "phoneKeepRestoring": "Переподключение",
+  "phoneKeepWaiting": "Ожидание доступности канала",
+  "phoneKeepWaitingService": "Ожидание запуска выбранной службы",
+  "phoneKeepWaitingPermission": "Нет разрешения — подключится автоматически после выдачи",
+  "phoneKeepWaitingNetwork": "Ожидание подключения к Wi‑Fi",
+  "phoneKeepNotPaired": "Устройство не сопряжено — сначала выполните сопряжение по беспроводной отладке",
+  "phoneKeepFailed": "Не удалось подключиться. Повторим при следующем открытии"
+}

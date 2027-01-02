@@ -1,0 +1,69 @@
+{
+  "linuxTitle": "Linux environment",
+  "linuxSubtitle": "Run gh, Python, git and other command-line tools on this phone",
+  "linuxSwitch": "Turn on Linux",
+  "linuxStatus": "Status",
+  "linuxFirstHint": "The first start downloads about 3.5 MB and takes a minute or two",
+  "linuxMemoryNote": "Uses 100 MB or more of memory. After turning it off, reopen the app to turn it on again.",
+  "linuxStateOn": "On",
+  "linuxStateOff": "Off",
+  "linuxStateInstalling": "Getting ready",
+  "linuxStateStopping": "Turning off",
+  "linuxStateFailed": "Failed",
+  "linuxStateUnavailable": "Unavailable",
+  "linuxStageDownload": "Downloading the base system",
+  "linuxStageDisk": "Preparing disks",
+  "linuxStageBoot": "Starting",
+  "linuxStageTools": "Installing tools",
+  "linuxEngineOffline": "The on-device engine isn’t running. Start it, then turn Linux on.",
+  "linuxRequestFailed": "Couldn’t reach the engine. Try again in a moment.",
+  "linuxAssetsUnavailable": "This build doesn’t include Linux. Install one that does.",
+  "linuxRestartRequired": "Linux has stopped. Reopen the app to turn it on again.",
+  "linuxReopenApp": "Reopen app",
+  "linuxReopenFailed": "Couldn't reopen the app. Quit it and open it again.",
+  "linuxErrorWithCode": "Couldn’t turn on: {code}",
+  "@linuxErrorWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxReinstall": "Reinstall Linux",
+  "linuxReinstallHint": "Deletes everything inside Linux; turning it on again installs it fresh",
+  "linuxReinstallAfterRestart": "Quit and reopen the app to reinstall",
+  "linuxReinstallTitle": "Reinstall Linux?",
+  "linuxReinstallBody": "Permanently deletes all software, files and sign-ins inside Linux. Chat workspaces aren’t affected.",
+  "linuxRetainedRefused": "The old Linux data doesn’t work with this app version. Tap “Reinstall Linux” to clear it, then turn it on again. ({code})",
+  "@linuxRetainedRefused": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxReinstallRestart": "Linux files may still be in use. Quit and reopen the app, then reinstall.",
+  "linuxReinstallFailed": "Couldn’t reinstall: {code}",
+  "@linuxReinstallFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxProxyTitle": "Network proxy",
+  "linuxProxyFooter": "Applies to commands inside Linux. Mirrors in China connect directly.",
+  "linuxProxyMode": "Mode",
+  "linuxProxyInherit": "Same as app",
+  "linuxProxyDirect": "No proxy",
+  "linuxProxyManual": "Manual",
+  "linuxProxyHttp": "HTTP proxy",
+  "linuxProxyHttps": "HTTPS proxy",
+  "linuxProxyNoProxy": "Bypass for",
+  "linuxProxyUnset": "Not set",
+  "linuxProxySameAsHttp": "Same as HTTP",
+  "linuxProxyLoopbackNote": "127.0.0.1 means this phone, not your computer.",
+  "linuxProxyUrlInvalid": "Enter an address starting with http:// or https://, such as http://127.0.0.1:7890",
+  "searchKwLinux": "Linux,terminal,command line,virtual machine,gh,GitHub CLI,python,pip,proxy",
+  "linuxCloseUnconfirmed": "Linux didn’t shut down cleanly last time; your data is still there. Turn the switch off to stop automatic recovery. Reinstalling erases everything."
+}

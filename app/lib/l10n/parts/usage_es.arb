@@ -1,0 +1,12 @@
+{
+  "usageStatsTitle": "Enviar estadísticas anónimas de uso",
+  "usageStatsSection": "Mejorar DSH Go",
+  "usageStatsFooter": "Cuenta funciones, tokens y versión del dispositivo. Sin chats, tarjetas, archivos ni cuentas. No controla las estadísticas de Google ML Kit.",
+  "usageNoticeBody": "Sin chats ni datos personales.\nDesactívalo cuando quieras.",
+  "usageUpgradeNotice": "Novedad: estadísticas anónimas de uso para mejorar DSH Go.\nSin chats ni datos personales.",
+  "usageV4Welcome": "Resúmenes diarios de funciones y consumo de tokens. Sin chats. Desactívalo cuando quieras.",
+  "usageV4Notice": "Resúmenes diarios de uso de funciones, tokens y fallos. Sin chats.",
+  "usageUpgradeLearn": "Más información",
+  "usageUpgradeOff": "Desactivar",
+  "usageStatsAndroidFooter": "Sin chats, archivos ni cuentas. Al desactivarlo, se sigue enviando la actividad diaria básica."
+}

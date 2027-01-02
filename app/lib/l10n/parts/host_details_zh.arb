@@ -1,0 +1,4 @@
+{
+  "hostDetailsConnectionType": "连接方式",
+  "hostDetailsSshNetworkHint": "SSH 隧道连接，不测延迟"
+}

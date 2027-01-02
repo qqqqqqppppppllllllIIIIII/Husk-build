@@ -1,0 +1,8 @@
+{
+  "phoneRuntimeUpgradeBase": "Tu entorno Linux puede no ser compatible con el nuevo motor; la actualización está en pausa. Haz una copia y contacta con el mantenedor. No restablezcas ni desinstales.",
+  "phoneRuntimeUpgradeManifest": "La actualización no superó la verificación y está en pausa; tu entorno está intacto. Descarga de nuevo el paquete oficial. No restablezcas.",
+  "phoneRuntimeArchiveExtract": "No se pudo descomprimir el entorno. Descarga la app de la página oficial e instálala encima. No hace falta desinstalar ni restablecer.",
+  "phoneRuntimeUpgradeInterrupted": "La actualización se interrumpió; tus datos están a salvo. Instala de nuevo. Si falla, exporta el diagnóstico y contacta con el mantenedor. No restablezcas.",
+  "phoneRuntimeUpgradeSymlink": "Una carpeta del sistema se sustituyó por un enlace simbólico; la actualización está en pausa y tu entorno, intacto. Haz una copia y contacta con el mantenedor.",
+  "phoneRuntimeUpgradeRunning": "El motor anterior sigue activo y la actualización no empezó. Detenlo e inténtalo de nuevo."
+}

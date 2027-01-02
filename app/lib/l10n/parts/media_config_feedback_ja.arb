@@ -1,0 +1,22 @@
+{
+  "mediaConfigKeySaved": "保存済み・未検証",
+  "mediaConfigKeyUnknown": "状態不明",
+  "mediaConfigKeyNote": "キーの状態はホストの情報です。実際に生成して確認してください",
+  "mediaConfigConsumers": "{services} で共用しており、ホストの他の連携でも使われている可能性があります。変更や削除はすべてに影響します。",
+  "mediaConfigCheck": "保存済みの設定をチェック",
+  "mediaConfigCheckNote": "ローカル設定のみを確認します。通信も課金もありません。キーとモデルは実際に生成して確認してください。",
+  "mediaConfigCheckReady": "ローカル設定に問題は見つかりませんでした",
+  "mediaConfigCheckMissingKey": "ホストから保存済みキーが報告されていません。",
+  "mediaConfigCheckModels": "モデルが未選択か、選択したモデルを利用できません。",
+  "mediaConfigCheckDisabled": "このサービスはオフになっています。",
+  "mediaConfigUrlInvalid": "https:// で始まる API ルートを入力してください（パラメータやキーは不要）",
+  "mediaConfigUrlEndpoint": "完全なエンドポイントです。API ルートのみ入力してください",
+  "mediaConfigUrlRoot": "ドメインのみ入力してください（例 https://host）",
+  "mediaConfigUrlHint": "API ルートを入力します。OpenAI 互換サービスは /v1 などを残してください",
+  "mediaConfigPreview": "生成リクエストのプレビュー",
+  "mediaConfigPreviewNote": "生成リクエストの送信先です",
+  "mediaConfigPreviewUnavailable": "このホストのカタログではリクエストパスが提供されていません。",
+  "mediaConfigTargetTitle": "別の接続先でこのキーを使いますか？",
+  "mediaConfigTargetBody": "今後、キーとリクエストは {before} ではなく {after} に送信されます。信頼できる場合のみ続行してください。",
+  "mediaConfigTargetConfirm": "接続先を信頼して続行"
+}
