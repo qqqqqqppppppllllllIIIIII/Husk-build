@@ -153,6 +153,9 @@ class PhoneLinkSection extends ConsumerWidget {
         },
         'OK' => l10n.iosPhoneLinkPairingHint,
         'ERR_PHONE_PAIRING_LOCKED' => l10n.iosPhoneLinkPairingLocked,
+        'ERR_PHONE_PAIRING_REQUIRED' => l10n.iosPhoneLinkPairingHint,
+        'ERR_PHONE_PAIRING_STORAGE' => l10n.iosPhoneLinkErrorStorage,
+        'ERR_PHONE_PAIRING_INVALID' || 'ERR_PHONE_PAIRING_TOO_LARGE' => l10n.iosPhoneLinkErrorPairingInvalid,
         _ => l10n.iosPhoneLinkPairingUnreadable,
       },
     );
