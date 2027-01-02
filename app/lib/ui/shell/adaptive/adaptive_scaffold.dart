@@ -212,8 +212,11 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
     // The chat keeps clear of the system insets at its edges: on a phone
     // (on its side) the larger one on both sides (`side_insets.dart`), on a
     // wide window the rail or sidebar takes the left one and the panel, or
-    // the chat itself, the right one.
-    final mirrored = expanded ? 0.0 : sideInsetFor(inset);
+    // the chat itself, the right one. The phone interface on a tablet adds
+    // margins that grow with the window (`AdaptiveMetrics.phoneMargin`).
+    final mirrored = expanded
+        ? 0.0
+        : math.max(sideInsetFor(inset), AdaptiveMetrics.phoneMargin(window.width));
     final chatLeft = expanded ? leftExtent : mirrored;
     final chatRight = expanded ? math.max(panelExtent, inset.right) : mirrored;
     final chatWidth = (window.width - chatLeft - chatRight).clamp(0.0, window.width);

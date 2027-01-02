@@ -108,7 +108,7 @@ class NativeHeaderActions extends ConsumerWidget {
     if (entries.isEmpty) return const SizedBox.shrink();
 
     // Only read MediaQuery when actions exist so idle headers avoid extra subscriptions.
-    final isNarrow = narrow ?? MediaQuery.sizeOf(context).width < WindowClass.mediumMin;
+    final isNarrow = narrow ?? WindowClass.ofSize(MediaQuery.sizeOf(context)) == WindowClass.compact;
     final directLimit = isNarrow ? 1 : NativeLimits.headerPinnedMax;
     final direct = entries.take(directLimit).toList(growable: false);
     final overflow = entries.length > directLimit ? entries.sublist(directLimit) : const <_HeaderAction>[];

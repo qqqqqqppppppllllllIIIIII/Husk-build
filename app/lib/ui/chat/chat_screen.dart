@@ -687,7 +687,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// extra row keeps it on one: the model is on the side panel's 信息 there.
   bool _composerOpens(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    return size.width < WindowClass.mediumMin && size.height >= WindowClass.compactHeight;
+    return WindowClass.ofSize(size) == WindowClass.compact && size.height >= WindowClass.compactHeight;
   }
 
   @override

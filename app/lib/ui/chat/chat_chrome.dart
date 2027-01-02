@@ -37,7 +37,9 @@ class ChatViewport extends InheritedWidget {
     final inherited = context.dependOnInheritedWidgetOfExactType<ChatViewport>();
     if (inherited != null) return (narrow: inherited.narrow, composerOpens: inherited.composerOpens);
     final size = MediaQuery.sizeOf(context);
-    final narrow = size.width < WindowClass.mediumMin;
+    // The phone interface keeps its narrow chrome even where the window is
+    // wide (an iPad), so the window class decides, not the raw width.
+    final narrow = WindowClass.ofSize(size) == WindowClass.compact;
     return (narrow: narrow, composerOpens: narrow && size.height >= WindowClass.compactHeight);
   }
 

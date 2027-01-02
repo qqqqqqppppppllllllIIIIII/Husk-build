@@ -39,7 +39,15 @@ enum WindowClass {
 
   static const _wideLandscape = bool.fromEnvironment('DSH_WIDE_LANDSCAPE');
 
-  static WindowClass of(double width, [double height = double.infinity]) => height < compactHeight && !_wideLandscape
+  /// iOS runs the phone interface on every device: an iPad gets the same single
+  /// column as the iPhone (no rail, sidebar or panel), and its extra width
+  /// becomes side margins ([AdaptiveMetrics.phoneMargin]) instead of a wider
+  /// layout.
+  static bool get phoneInterface => defaultTargetPlatform == TargetPlatform.iOS;
+
+  static WindowClass of(double width, [double height = double.infinity]) => phoneInterface
+      ? compact
+      : height < compactHeight && !_wideLandscape
       ? compact
       : width >= expandedMin
       ? expanded
@@ -109,6 +117,14 @@ abstract final class AdaptiveMetrics {
     final raw = (windowWidth * panelFraction / panelStep).roundToDouble() * panelStep;
     return raw.clamp(panelIdealMin, panelMax);
   }
+
+  /// Side margins of the phone interface on a window wider than a phone
+  /// ([WindowClass.mediumMin]): nothing on an iPhone, growing with the window
+  /// up to [phoneMarginMax] so text lines don't run edge to edge on an iPad.
+  static const phoneMarginMax = 40.0;
+
+  static double phoneMargin(double windowWidth) =>
+      ((windowWidth - WindowClass.mediumMin) * 0.06).clamp(0.0, phoneMarginMax);
 }
 
 /// The resolved plan for one window: which columns show and how wide they are.
