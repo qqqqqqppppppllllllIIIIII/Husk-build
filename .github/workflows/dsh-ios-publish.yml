@@ -1,0 +1,33 @@
+name: DSH iOS publish
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dsh-ios-publish]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Pull the unsigned IPA out of the archive run
+        run: |
+          gh run download 53278294620 --repo "${{ github.repository }}" -n ios-unsigned-ipa -D out
+          ls -la out
+
+      - name: Publish it as a release asset
+        run: |
+          tag=dsh-go-2.4.0-ios
+          gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$tag" --repo "${{ github.repository }}" \
+              --title "DSH Go 2.4.0 (iOS, unsigned)" \
+              --notes "Unsigned iOS build of the dsh-Go iOS project (arm64, iOS 15+). Sign before installing."
+          gh release upload "$tag" out/DSH-Go-unsigned.ipa --repo "${{ github.repository }}" --clobber
+          gh release view "$tag" --repo "${{ github.repository }}" --json assets \
+            --jq '.assets[] | "\(.name) \(.size) \(.url)"'
