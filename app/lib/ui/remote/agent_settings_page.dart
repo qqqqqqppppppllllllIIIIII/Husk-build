@@ -92,9 +92,11 @@ List<Widget> _installHint(String hint) {
 /// depends on the Host platform, so only its advertised installer counts.
 const _installable = {'claude', 'codex', 'acp:pi', 'acp:minimax'};
 
-/// Whether the Host can install or update [backend] automatically.
-bool agentBackendCanInstall(AgentBackendInfo backend) =>
-    _installable.contains(backend.id) || backend.installVersion != null;
+/// Whether the Host can install or update [backend] automatically. This device's
+/// own engine reports exactly what it can install (an iPhone has no npm), so the
+/// list above is only a fallback for older remote Hosts.
+bool agentBackendCanInstall(AgentBackendInfo backend, {bool isThisDevice = false}) =>
+    backend.installVersion != null || (!isThisDevice && _installable.contains(backend.id));
 
 /// Installs [backend] on the active Host and says how it went, if whoever
 /// asked is still on screen (the install itself carries on either way).
@@ -265,7 +267,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     final keyHint = agentApiKeyHint(l10n, _id);
     final channels = ref.watch(modelChannelsProvider).value;
     final current = ref.watch(agentBackendChoiceProvider) == _id;
-    final canInstall = agentBackendCanInstall(backend);
+    final canInstall = agentBackendCanInstall(backend, isThisDevice: connection?.isThisDevice == true);
     final allowOverride = !_id.startsWith('acp:custom-');
     final source = agentSourceLabel(l10n, backend.source);
     final isStale = backend.stale;

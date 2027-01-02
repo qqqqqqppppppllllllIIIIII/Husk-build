@@ -179,7 +179,9 @@ async function canUseMirror(manager, packages, options) {
 /** Completion is reported by the caller after checking its installed component. */
 export async function installPackages(packages, { directory, global = false, signal, onProgress, env = process.env } = {}) {
   const manager = managerCommand('npm', { env }) ?? (global ? undefined : managerCommand('pnpm', { env }));
-  if (!manager) return { code: null, tail: [global ? 'npm was not found on this host.' : 'Neither npm nor pnpm was found on this host.'] };
+  if (!manager) return { code: null, tail: [global
+    ? 'This host has no npm, so it cannot install the agent here.'
+    : 'Neither npm nor pnpm was found on this host, so it cannot install the agent here. Install it on a computer or a remote host.'] };
   const progress = (stage, details = {}) => onProgress?.({ stage, manager: manager.name, ...details });
   progress('starting');
   const options = { cwd: directory, signal, env };

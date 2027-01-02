@@ -36,7 +36,7 @@ import { bundledClaude, claudeSdkInstalledVersion, hasManagedClaudeSdk, missingC
 import { CliEnvironmentManager, dshCliEnv, fallbackLocateExecutable, normalizeEnv, pathKeyOf, splitPathEnv } from './cli-env.js';
 import { CliPaths } from './cli-paths.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
-import { hasManagedAgy, hasManagedNpm, installationOf, installAgent, removeManagedAgy, removeManagedNpm } from './agent-install.js';
+import { canInstallHere, hasManagedAgy, hasManagedNpm, installationOf, installAgent, removeManagedAgy, removeManagedNpm } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
 import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, hasActiveApiKey, listApiKeys, piModelSources, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
@@ -729,7 +729,7 @@ export class AgentHub {
         }
       }
       const install = detection?.installed === false && detection?.status !== 'checking' &&
-        installationOf(backend.id, module, detection.status === 'needs-component');
+        canInstallHere() && installationOf(backend.id, module, detection.status === 'needs-component');
       const apiKey = API_KEY_BACKENDS.has(backend.id) ? activeApiKey(this.#dataDir(backend.id), backend.id) : undefined;
       const activeChannel = activeChannelSummary(join(this.#dataRoot, 'model-channels.json'), id => this.#dataDir(id), backend.id);
       const oauth = detectOAuth(backend.id, {
@@ -1276,6 +1276,7 @@ export class AgentHub {
     const { module, backends } = await this.#backends();
     const backend = backends.get(backendId);
     if (!backend || !installationOf(backendId, module)) throw new AgentError('unsupported', `${backendId} has nothing to install`);
+    if (!canInstallHere()) throw new AgentError('unsupported', 'This host has no npm or pnpm, so the agent has to be installed on a computer or a remote host.');
     if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
     if (this.#removing === backendId) throw new AgentError('busy', 'the component is being removed');
     let job = this.#installing.get(backendId);

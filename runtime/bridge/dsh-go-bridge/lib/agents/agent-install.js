@@ -59,6 +59,12 @@ async function download(url, signal) {
   return response;
 }
 
+// A host without npm or pnpm cannot install anything here, and offering it would
+// only produce a failure: the phone builds have no package manager.
+export function canInstallHere() {
+  return Boolean(managerCommand('npm') || managerCommand('pnpm'));
+}
+
 // Both npm globals and agy can also be installed outside the app.
 // A receipt identifies our file, never a path supplied by the request.
 function fileIdentity(file) {
