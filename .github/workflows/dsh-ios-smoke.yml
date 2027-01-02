@@ -1,0 +1,107 @@
+# Installs the tree on an iPhone and an iPad simulator, launches it and keeps a
+# screenshot of each first frame, so the phone interface on iPad can be looked
+# at without a device.
+name: DSH iOS smoke
+
+on:
+  push:
+    branches: [dsh-ios-smoke]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dsh-ios-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: macos-26
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      FLUTTER_VERSION: 3.47.7
+      FLUTTER_SHA256: dd9da574c3168460550117eb0e8dd0313ae934fabf64a82a6d557fff5fd1422e
+      DSH_IOS_ENGINE_WORK: ${{ github.workspace }}/../engine-work
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Show the toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun simctl list runtimes | head -10
+
+      - name: Prepare the engine
+        run: bash tooling/ios/prepare-engine.sh
+
+      - name: Install the iSH build tools
+        run: |
+          brew install llvm lld
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/ish-tools"
+          "$RUNNER_TEMP/ish-tools/bin/pip" install --quiet meson==1.7.2 ninja==1.11.1.4
+          echo "$RUNNER_TEMP/ish-tools/bin" >> "$GITHUB_PATH"
+
+      - name: Install Flutter
+        run: |
+          archive="flutter_macos_arm64_${FLUTTER_VERSION}-stable.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/$archive"
+          echo "$FLUTTER_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 -c -
+          mkdir -p ~/flutter-ios-sdk
+          unzip -q "$RUNNER_TEMP/$archive" -x 'flutter/bin/cache/artifacts/engine/android-*/*' -d ~/flutter-ios-sdk
+          echo "$HOME/flutter-ios-sdk/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve dependencies
+        run: |
+          python3 app/tool/l10n_merge.py --no-gen
+          cd app
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+
+      - name: Build for the simulator
+        working-directory: app
+        run: bash ../tooling/ios/build.sh --simulator --debug
+
+      - name: Launch on an iPhone simulator
+        run: |
+          udid="$(python3 tooling/ios/engine-smoke/pick-simulator.py)"
+          echo "iPhone simulator: $udid"
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid"
+          node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-arm64/bin/node)"
+          mkdir -p "$RUNNER_TEMP/shots"
+          "$node" tooling/ios/engine-smoke/app-check.mjs --simulator "$udid" \
+            --app app/build/ios/iphonesimulator/Runner.app --mode launch --shot "$RUNNER_TEMP/shots/iphone.png"
+
+      - name: Launch on an iPad simulator
+        run: |
+          node="$(ls -d "$DSH_IOS_ENGINE_WORK"/node-v*-darwin-arm64/bin/node)"
+          mkdir -p "$RUNNER_TEMP/shots"
+          udid="$(python3 tooling/ios/engine-smoke/pick-ipad-simulator.py)"
+          echo "iPad simulator: $udid"
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid"
+          "$node" tooling/ios/engine-smoke/app-check.mjs --simulator "$udid" \
+            --app app/build/ios/iphonesimulator/Runner.app --mode launch --shot "$RUNNER_TEMP/shots/ipad.png"
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/shots/ipad-after.png"
+
+      - name: Keep the first frames and any crash reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-smoke-shots
+          path: |
+            ${{ runner.temp }}/shots/
+            ~/Library/Logs/DiagnosticReports/Runner*
+            app/build/ios/iphonesimulator/Runner.app/Info.plist
+          if-no-files-found: warn
+          retention-days: 14
