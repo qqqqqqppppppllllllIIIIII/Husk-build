@@ -1,0 +1,143 @@
+# Builds the unsigned release IPA from the repository's own iOS project on a
+# GitHub macOS runner: engine, iSH guest, archive, then the ios-unsigned-ipa artifact.
+name: DSH iOS IPA
+
+on:
+  push:
+    branches: [dsh-ios-ipa]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dsh-ios-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      FLUTTER_VERSION: 3.47.7
+      FLUTTER_SHA256: dd9da574c3168460550117eb0e8dd0313ae934fabf64a82a6d557fff5fd1422e
+      DSH_IOS_ENGINE_WORK: ${{ github.workspace }}/../engine-work
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/app/test/**/goldens/*.png
+
+      - name: Show the toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphone
+          python3 --version
+          cargo --version || true
+
+      - name: Prepare the engine
+        id: prepare
+        run: |
+          log="$(mktemp)"
+          if ! bash tooling/ios/prepare-engine.sh 2>&1 | tee "$log"; then
+            tail -n 12 "$log" | cut -c1-600 | sed -e 's/%/%25/g' -e 's/^/::error title=prepare-engine::/'
+            exit 1
+          fi
+          ls -la app/ios/Engine
+
+      - name: Install the iSH build tools
+        run: |
+          brew install llvm lld
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/ish-tools"
+          "$RUNNER_TEMP/ish-tools/bin/pip" install --quiet meson==1.7.2 ninja==1.11.1.4
+          echo "$RUNNER_TEMP/ish-tools/bin" >> "$GITHUB_PATH"
+
+      - name: Identify the pinned iSH build inputs
+        id: ish-inputs
+        run: |
+          device="$(bash tooling/ios/build-ish.sh --cache-key iphoneos)"
+          simulator="$(bash tooling/ios/build-ish.sh --cache-key iphonesimulator)"
+          key="$(printf '%s\n%s\n' "$device" "$simulator" | shasum -a 256 | cut -d' ' -f1)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the iSH frameworks and fixed source archive
+        id: ish-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            app/ios/Engine/ish-cache
+            app/ios/Engine/build/iphoneos/guest
+          key: ${{ runner.os }}-ish-device-${{ steps.ish-inputs.outputs.key }}
+
+      - name: Compile iSH and its N-API owner for the device
+        run: |
+          out="app/ios/Engine/build/iphoneos/guest"
+          log="$RUNNER_TEMP/ish-iphoneos.log"
+          if ! bash tooling/ios/build-guest-addon.sh iphoneos "$out" 2>&1 | tee "$log"; then
+            tail -n 20 "$log" | cut -c1-600 | sed -e 's/%/%25/g' -e 's/^/::error title=iSH build::/'
+            exit 1
+          fi
+          for name in DshGuest DshGuestBridge; do
+            binary="$out/$name.framework/$name"
+            file "$binary"
+            xcrun lipo "$binary" -verify_arch arm64
+          done
+
+      - name: Save the compiled iSH cache
+        if: steps.ish-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            app/ios/Engine/ish-cache
+            app/ios/Engine/build/iphoneos/guest
+          key: ${{ steps.ish-cache.outputs.cache-primary-key }}
+
+      - name: Keep the iSH build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ish-build
+          path: ${{ runner.temp }}/ish-*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Install Flutter
+        run: |
+          archive="flutter_macos_arm64_${FLUTTER_VERSION}-stable.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/$archive"
+          echo "$FLUTTER_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 -c -
+          mkdir -p ~/flutter-ios-sdk
+          unzip -q "$RUNNER_TEMP/$archive" -x 'flutter/bin/cache/artifacts/engine/android-*/*' -d ~/flutter-ios-sdk
+          echo "$HOME/flutter-ios-sdk/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve dependencies
+        run: |
+          flutter --version
+          python3 app/tool/l10n_merge.py --no-gen
+          cd app
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+
+      - name: Archive as for TestFlight, and look inside
+        run: bash tooling/ios/check-archive.sh
+
+      - name: Keep the unsigned app
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: ${{ runner.temp }}/DSH-Go-unsigned.ipa
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
