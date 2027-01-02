@@ -1,0 +1,55 @@
+name: native-ios
+on:
+  push:
+    branches: [dsh-native]
+    paths:
+      - "dsh-go-native/**"
+      - ".github/workflows/native-ios.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app || true
+          xcodebuild -version
+          brew install xcodegen || brew upgrade xcodegen
+      - name: Generate project
+        working-directory: dsh-go-native
+        run: xcodegen generate
+      - name: Archive
+        working-directory: dsh-go-native
+        run: |
+          set -o pipefail
+          xcodebuild -project DSHNative.xcodeproj -scheme DSHNative \
+            -configuration Release -sdk iphoneos \
+            -archivePath build/App.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tail -40
+      - name: Package IPA
+        working-directory: dsh-go-native
+        run: |
+          mkdir -p build/Payload
+          cp -R build/App.xcarchive/Products/Applications/DSHGo.app build/Payload/
+          cd build
+          zip -qry DSH-Go-native-unsigned.ipa Payload
+          shasum -a 256 DSH-Go-native-unsigned.ipa | tee DSH-Go-native-unsigned.ipa.sha256
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/DSHGo.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" Payload/DSHGo.app/Info.plist
+      - name: Publish release asset
+        working-directory: dsh-go-native/build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=native-v1
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" -t "DSH Go native (SwiftUI)" -n "Pure SwiftUI rebuild, unsigned IPA"
+          gh release upload "$TAG" DSH-Go-native-unsigned.ipa DSH-Go-native-unsigned.ipa.sha256 -R "$GITHUB_REPOSITORY" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DSH-Go-native-unsigned
+          path: dsh-go-native/build/DSH-Go-native-unsigned.ipa
